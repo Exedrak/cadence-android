@@ -40,7 +40,7 @@ jobs:
         run: ./gradlew :app:lintDebug
 
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest
+        run: ./gradlew testDebugUnitTest :core:domain:test
 
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
