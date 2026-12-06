@@ -1,0 +1,33 @@
+package dev.exedrak.cadence.core.data.di
+
+import android.content.Context
+import androidx.room.Room
+import dagger.Binds
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import dev.exedrak.cadence.core.data.local.ActivityDao
+import dev.exedrak.cadence.core.data.local.CadenceDatabase
+import dev.exedrak.cadence.core.data.repository.RoomActivityRepository
+import dev.exedrak.cadence.core.domain.repository.ActivityRepository
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+internal abstract class DataModule {
+    @Binds
+    abstract fun bindActivityRepository(impl: RoomActivityRepository): ActivityRepository
+
+    companion object {
+        @Provides
+        @Singleton
+        fun provideDatabase(
+            @ApplicationContext context: Context,
+        ): CadenceDatabase = Room.databaseBuilder(context, CadenceDatabase::class.java, CadenceDatabase.NAME).build()
+
+        @Provides
+        fun provideActivityDao(database: CadenceDatabase): ActivityDao = database.activityDao()
+    }
+}
