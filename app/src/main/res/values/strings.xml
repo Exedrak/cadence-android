@@ -1,6 +1,68 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Cadence</string>
-    <string name="agenda_empty_title">Nothing scheduled yet</string>
-    <string name="agenda_empty_body">Your recurring activities and timeboxes will show up here.</string>
+
+    <!-- Activities list -->
+    <string name="activities_empty_title">Nothing scheduled yet</string>
+    <string name="activities_empty_body">Tap “New activity” to plan your first recurring time block.</string>
+    <string name="activities_load_failed">Couldn’t load your activities.</string>
+    <string name="action_new_activity">New activity</string>
+
+    <!-- Editor -->
+    <string name="editor_title_new">New activity</string>
+    <string name="editor_title_edit">Edit activity</string>
+    <string name="action_save">Save</string>
+    <string name="action_close">Close</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_delete_activity">Delete activity</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_decrease">Decrease</string>
+    <string name="action_increase">Increase</string>
+
+    <string name="field_title">Title</string>
+    <string name="section_repeat">Repeats</string>
+    <string name="repeat_daily">Daily</string>
+    <string name="repeat_weekly">Weekly</string>
+    <string name="repeat_every_n_days">Interval</string>
+    <plurals name="every_n_days">
+        <item quantity="one">Every day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+
+    <string name="section_time_block">Time block</string>
+    <string name="field_starts_at">Starts at</string>
+    <string name="field_duration">Duration</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <string name="section_dates">Dates</string>
+    <string name="field_starts_on">Starts on</string>
+    <string name="field_has_end_date">Has an end date</string>
+    <string name="field_ends_on">Ends on</string>
+
+    <string name="section_reminders">Reminders</string>
+    <string name="reminder_at_start">At start</string>
+    <string name="reminder_before">%s before</string>
+
+    <string name="error_title_blank">Give it a name</string>
+    <plurals name="error_title_too_long">
+        <item quantity="one">Use %d character or fewer</item>
+        <item quantity="other">Use %d characters or fewer</item>
+    </plurals>
+    <string name="error_no_weekday">Pick at least one day</string>
+    <string name="error_end_before_start">Must be on or after the start date</string>
+
+    <string name="message_save_failed">Couldn’t save. Try again.</string>
+    <string name="message_delete_failed">Couldn’t delete. Try again.</string>
+    <string name="message_not_found">This activity no longer exists.</string>
+
+    <string name="delete_confirm_title">Delete this activity?</string>
+    <string name="delete_confirm_body">Its reminders will stop. This can’t be undone.</string>
+
+    <!-- Summaries -->
+    <string name="summary_daily">Every day</string>
+    <string name="summary_time_range" translatable="false">%1$s – %2$s</string>
+    <string name="summary_separator" translatable="false">%1$s · %2$s</string>
 </resources>

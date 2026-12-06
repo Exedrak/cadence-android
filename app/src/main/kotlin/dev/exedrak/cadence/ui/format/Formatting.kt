@@ -1,0 +1,102 @@
+package dev.exedrak.cadence.ui.format
+
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import dev.exedrak.cadence.R
+import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.RecurrenceRule
+import java.time.DayOfWeek
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.time.temporal.WeekFields
+import java.util.Locale
+
+private const val MINUTES_PER_HOUR = 60
+
+@Composable
+@ReadOnlyComposable
+fun currentLocale(): Locale = LocalConfiguration.current.locales[0]
+
+/** Formats times following the device's 12/24-hour setting. */
+@Composable
+fun rememberTimeFormatter(): DateTimeFormatter {
+    val locale = currentLocale()
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    return remember(locale, is24Hour) {
+        DateTimeFormatter.ofPattern(if (is24Hour) "HH:mm" else "h:mm a", locale)
+    }
+}
+
+@Composable
+fun rememberDateFormatter(): DateTimeFormatter {
+    val locale = currentLocale()
+    return remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale) }
+}
+
+/** The seven weekdays, starting on the locale's first day of the week. */
+@Composable
+fun rememberOrderedWeekdays(): List<DayOfWeek> {
+    val locale = currentLocale()
+    return remember(locale) {
+        val first = WeekFields.of(locale).firstDayOfWeek
+        (0L until DayOfWeek.entries.size).map { first.plus(it) }
+    }
+}
+
+fun DayOfWeek.shortName(locale: Locale): String = getDisplayName(TextStyle.SHORT, locale)
+
+@Composable
+@ReadOnlyComposable
+fun durationText(minutes: Int): String {
+    val hours = minutes / MINUTES_PER_HOUR
+    val rest = minutes % MINUTES_PER_HOUR
+    return when {
+        hours == 0 -> stringResource(R.string.duration_minutes, rest)
+        rest == 0 -> stringResource(R.string.duration_hours, hours)
+        else -> stringResource(R.string.duration_hours_minutes, hours, rest)
+    }
+}
+
+@Composable
+@ReadOnlyComposable
+fun reminderText(minutesBefore: Int): String =
+    if (minutesBefore == 0) {
+        stringResource(R.string.reminder_at_start)
+    } else {
+        stringResource(R.string.reminder_before, durationText(minutesBefore))
+    }
+
+@Composable
+fun intervalText(days: Int): String = pluralStringResource(R.plurals.every_n_days, days, days)
+
+/** One-line description such as "Mon, Wed, Fri · 07:00 – 07:45". */
+@Composable
+fun scheduleSummary(activity: Activity): String {
+    val locale = currentLocale()
+    val weekdays = rememberOrderedWeekdays()
+    val rule =
+        when (val r = activity.schedule.rule) {
+            RecurrenceRule.Daily -> stringResource(R.string.summary_daily)
+            is RecurrenceRule.Weekly -> weekdays.filter { it in r.days }.joinToString { it.shortName(locale) }
+            is RecurrenceRule.EveryNDays -> intervalText(r.interval)
+        }
+    return stringResource(R.string.summary_separator, rule, timeRangeText(activity.timeBox.start, activity))
+}
+
+@Composable
+private fun timeRangeText(
+    start: LocalTime,
+    activity: Activity,
+): String {
+    val formatter = rememberTimeFormatter()
+    val end = start.plus(activity.timeBox.duration)
+    return stringResource(R.string.summary_time_range, formatter.format(start), formatter.format(end))
+}

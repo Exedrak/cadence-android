@@ -1,5 +1,66 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="agenda_empty_title">Aún no hay nada programado</string>
-    <string name="agenda_empty_body">Tus actividades recurrentes y timeboxes aparecerán aquí.</string>
+    <!-- Lista de actividades -->
+    <string name="activities_empty_title">Aún no hay nada programado</string>
+    <string name="activities_empty_body">Toca “Nueva actividad” para planear tu primer bloque recurrente.</string>
+    <string name="activities_load_failed">No se pudieron cargar tus actividades.</string>
+    <string name="action_new_activity">Nueva actividad</string>
+
+    <!-- Editor -->
+    <string name="editor_title_new">Nueva actividad</string>
+    <string name="editor_title_edit">Editar actividad</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_close">Cerrar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_ok">Aceptar</string>
+    <string name="action_delete_activity">Eliminar actividad</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="action_decrease">Disminuir</string>
+    <string name="action_increase">Aumentar</string>
+
+    <string name="field_title">Título</string>
+    <string name="section_repeat">Se repite</string>
+    <string name="repeat_daily">Diaria</string>
+    <string name="repeat_weekly">Semanal</string>
+    <string name="repeat_every_n_days">Intervalo</string>
+    <plurals name="every_n_days">
+        <item quantity="one">Cada día</item>
+        <item quantity="many">Cada %d días</item>
+        <item quantity="other">Cada %d días</item>
+    </plurals>
+
+    <string name="section_time_block">Bloque de tiempo</string>
+    <string name="field_starts_at">Empieza a las</string>
+    <string name="field_duration">Duración</string>
+    <string name="duration_minutes">%d min</string>
+    <string name="duration_hours">%d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+
+    <string name="section_dates">Fechas</string>
+    <string name="field_starts_on">Empieza el</string>
+    <string name="field_has_end_date">Tiene fecha de fin</string>
+    <string name="field_ends_on">Termina el</string>
+
+    <string name="section_reminders">Recordatorios</string>
+    <string name="reminder_at_start">Al inicio</string>
+    <string name="reminder_before">%s antes</string>
+
+    <string name="error_title_blank">Ponle un nombre</string>
+    <plurals name="error_title_too_long">
+        <item quantity="one">Usa %d carácter o menos</item>
+        <item quantity="many">Usa %d caracteres o menos</item>
+        <item quantity="other">Usa %d caracteres o menos</item>
+    </plurals>
+    <string name="error_no_weekday">Elige al menos un día</string>
+    <string name="error_end_before_start">Debe ser igual o posterior a la fecha de inicio</string>
+
+    <string name="message_save_failed">No se pudo guardar. Inténtalo de nuevo.</string>
+    <string name="message_delete_failed">No se pudo eliminar. Inténtalo de nuevo.</string>
+    <string name="message_not_found">Esta actividad ya no existe.</string>
+
+    <string name="delete_confirm_title">¿Eliminar esta actividad?</string>
+    <string name="delete_confirm_body">Sus recordatorios dejarán de sonar. No se puede deshacer.</string>
+
+    <!-- Resúmenes -->
+    <string name="summary_daily">Todos los días</string>
 </resources>
