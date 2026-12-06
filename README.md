@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestones **M0 (scaffolding)** and **M1 (domain engine)** are done. See the [roadmap](#roadmap).
+> **Status:** early development. Milestones **M0 (scaffolding)**, **M1 (domain engine)** and **M2 (persistence)** are done. See the [roadmap](#roadmap).
 
 ---
 
@@ -72,7 +72,7 @@ flowchart TD
 | `:app` | Entry point, Compose screens, ViewModels, navigation, dependency graph | ✅ M0 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
 | `:core:domain` | Activity and recurrence models, agenda and conflict calculation, next-alert calculation | ✅ M1 |
-| `:core:data` | Room database with exported schemas and migrations, repository implementations | ⏳ M2 |
+| `:core:data` | Room database with exported schemas, `ActivityRepository` implementation, Hilt bindings | ✅ M2 |
 | `:core:scheduling` | Exact or inexact alarm scheduling, notification channels, boot and time-change receivers | ⏳ M5 |
 
 **Dependency rule:** `domain` depends on nothing Android. `data` and `scheduling` implement interfaces declared in
@@ -113,9 +113,14 @@ flowchart TD
    back to inexact alarms when it is denied. It does not use the restricted `USE_EXACT_ALARM` or
    `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permissions. For battery optimisation, the app guides the user to the system
    setting instead.
-5. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+5. **A storage format independent of the code.** Dates are stored as epoch days, times as seconds of day and durations
+   as seconds (compact, sortable, lossless). The recurrence type uses stable string codes instead of enum names, so
+   renaming code never corrupts saved data. A row that breaks a domain invariant surfaces as an explicit
+   `CorruptActivityException` instead of a crash deep in the UI. Schemas are exported to
+   [`core/data/schemas`](core/data/schemas) and committed, so every database change shows up in code review.
+6. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-6. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+7. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -190,8 +195,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 |---|---|---|
 | **M0 — Scaffolding** | Gradle and version catalog, modules, Hilt, theme, ktlint, Android Lint, CI, docs | ✅ Done |
 | **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ✅ Done |
-| **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ⏳ Next |
-| **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ⏳ |
+| **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ✅ Done |
+| **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ⏳ Next |
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ |
