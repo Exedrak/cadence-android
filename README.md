@@ -1,0 +1,201 @@
+# Cadence
+
+[![CI](https://github.com/Exedrak/cadence-android/actions/workflows/ci.yml/badge.svg)](https://github.com/Exedrak/cadence-android/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
+![Min SDK](https://img.shields.io/badge/minSdk-26-blue)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.4-7F52FF?logo=kotlin&logoColor=white)
+
+**Cadence** is an offline-first Android app that helps you plan your time with recurring activities and
+*timeboxes*: fixed blocks of time with a start and a duration. It reminds you with reliable local alerts when a block
+is about to start.
+
+It works without an account, a backend or a network connection. Your data stays on your device.
+
+> **Status:** early development. Milestone **M0 (scaffolding)** is done. See the [roadmap](#roadmap).
+
+---
+
+## Table of contents
+
+- [Product vision](#product-vision)
+- [Screenshots](#screenshots)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Key technical decisions](#key-technical-decisions)
+- [Permissions & privacy](#permissions--privacy)
+- [Getting started](#getting-started)
+- [Quality & CI](#quality--ci)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+## Product vision
+
+| Principle | What it means for the product |
+|---|---|
+| **Recurring by default** | An activity happens daily, on chosen weekdays, or every *N* days. You never re-enter it. |
+| **Timeboxes, not to-do lists** | Each activity owns a concrete time block, so your day is a schedule rather than a backlog. |
+| **Alerts you can trust** | Notifications fire on time, survive reboots, time-zone and clock changes, and degrade gracefully when the system restricts exact alarms. |
+| **Calm, minimal UI** | Material 3 and a few taps to create or adjust anything. No features the MVP does not need. |
+| **Private by design** | 100 % local storage. No accounts, analytics or third-party SDKs. |
+
+## Screenshots
+
+> Screenshots will be added as the UI milestones land.
+
+| Agenda (day) | Agenda (week) | Activity editor | Reminder |
+|---|---|---|---|
+| _coming in M4_ | _coming in M4_ | _coming in M3_ | _coming in M5_ |
+
+## Architecture
+
+Cadence follows **Clean Architecture** with an **MVVM / unidirectional data flow** presentation layer. Modules separate
+responsibilities, and the business rules live in a pure-Kotlin module so they can be tested in milliseconds on the JVM.
+
+```mermaid
+flowchart TD
+    app[":app<br/>Compose UI · ViewModels · Navigation · Hilt graph"]
+    ds[":core:designsystem<br/>Material 3 theme & components"]
+    domain[":core:domain<br/>Models · recurrence engine · use cases<br/>(pure Kotlin)"]
+    data[":core:data<br/>Room · repositories · DataStore"]
+    sched[":core:scheduling<br/>AlarmManager · notifications · receivers"]
+
+    app --> ds
+    app --> domain
+    app --> data
+    app --> sched
+    data --> domain
+    sched --> domain
+```
+
+| Module | Responsibility | Status |
+|---|---|---|
+| `:app` | Entry point, Compose screens, ViewModels, navigation, dependency graph | ✅ M0 |
+| `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
+| `:core:domain` | Activity and recurrence models, occurrence and timebox calculation, use cases | ⏳ M1 |
+| `:core:data` | Room database with exported schemas and migrations, repository implementations | ⏳ M2 |
+| `:core:scheduling` | Exact or inexact alarm scheduling, notification channels, boot and time-change receivers | ⏳ M5 |
+
+**Dependency rule:** `domain` depends on nothing Android. `data` and `scheduling` implement interfaces declared in
+`domain`. The UI only talks to use cases and repositories through those interfaces.
+
+## Tech stack
+
+| Concern | Choice |
+|---|---|
+| Language | Kotlin 2.4 |
+| UI | Jetpack Compose, Material 3, dynamic color |
+| Architecture | Clean Architecture, MVVM, unidirectional data flow with `StateFlow` |
+| Dependency injection | Hilt (KSP) |
+| Persistence | Room (KSP), DataStore |
+| Concurrency | Kotlin Coroutines and Flow |
+| Date & time | `java.time` (native on API 26+) |
+| Scheduling | `AlarmManager` for punctual alerts, WorkManager for periodic reconciliation |
+| Build | Gradle (Kotlin DSL), version catalog, AGP 9 with built-in Kotlin |
+| Static analysis | ktlint (with Compose rules), Android Lint |
+| Testing | JUnit, Truth, Turbine, MockK, Robolectric, Compose UI tests |
+| CI | GitHub Actions, Dependabot |
+
+## Key technical decisions
+
+1. **Occurrences are computed, not stored.** The database holds the *rule* (daily, weekdays or every *N* days), the
+   timebox (start time and duration), reminder offsets, and a small table of exceptions (skipped or completed
+   occurrences). Concrete occurrences are derived on demand. This keeps storage tiny, makes edits to a rule apply
+   instantly everywhere, and turns the hardest logic into pure, deterministic functions.
+2. **Only the next alarm is scheduled.** For each activity, the scheduler registers its next occurrence and schedules
+   the following one when it fires. Alarms are re-registered after reboot, app update and time or time-zone changes.
+   A periodic WorkManager job reconciles any drift. This avoids hundreds of pending alarms and stale state.
+3. **Wall-clock semantics.** Timeboxes are stored as local times and resolved in the device's current `ZoneId`, so
+   "07:00 workout" stays at 07:00 across daylight-saving changes and travel. The DST edge cases (skipped and repeated
+   hours) are covered by unit tests.
+4. **Play-policy friendly alarms.** The app uses `SCHEDULE_EXACT_ALARM`, which the user can grant or revoke, and falls
+   back to inexact alarms when it is denied. It does not use the restricted `USE_EXACT_ALARM` or
+   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permissions. For battery optimisation, the app guides the user to the system
+   setting instead.
+5. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+   convention plugins. Shared logic will move to `build-logic/` once duplication appears.
+6. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+   be added once detekt 2.0 is stable rather than pinning an alpha.
+
+## Permissions & privacy
+
+| Permission | Why | When it is requested |
+|---|---|---|
+| `POST_NOTIFICATIONS` (API 33+) | Show timebox reminders | In context, the first time you enable a reminder (M5) |
+| `SCHEDULE_EXACT_ALARM` (API 31+) | Fire reminders at the exact minute | Explained in-app, then you grant it in system settings. Inexact fallback if declined (M5) |
+| `RECEIVE_BOOT_COMPLETED` | Restore reminders after a reboot | Install-time, no prompt (M5) |
+
+There is no `INTERNET` permission, no analytics and no third-party SDK. Data is included only in the user's own Android
+backup and device-to-device transfer (see [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)).
+A privacy policy will be published before any Play Store release.
+
+## Getting started
+
+### Prerequisites
+
+- [Android Studio](https://developer.android.com/studio) (latest stable). It bundles the JDK (25) used to run Gradle.
+- Android SDK Platform 36 (installed through Android Studio's SDK Manager).
+- A device running Android 8.0 (API 26) or newer, or an Android Emulator.
+
+### Build & run from Android Studio
+
+1. Clone the repository and open the project folder in Android Studio.
+2. Let Gradle sync, choose a device and press **Run ▶**.
+
+### Build & run from the command line (Windows / PowerShell)
+
+```powershell
+git clone https://github.com/Exedrak/cadence-android.git
+cd cadence-android
+.\gradlew.bat :app:assembleDebug
+```
+
+Install on a connected device or a running emulator:
+
+```powershell
+.\gradlew.bat :app:installDebug
+adb shell am start -n dev.exedrak.cadence.debug/dev.exedrak.cadence.MainActivity
+```
+
+On macOS or Linux, use `./gradlew` instead of `.\gradlew.bat`.
+
+### Testing on a physical device (USB debugging)
+
+1. On the phone, open **Settings › About phone** and tap **Build number** seven times to unlock *Developer options*.
+2. In **Developer options**, enable **USB debugging**.
+3. Connect the phone, accept the RSA fingerprint prompt, then check that `adb devices` lists it.
+
+> On machines with 8 GB of RAM or less, a physical device is noticeably faster than the emulator.
+
+## Quality & CI
+
+Every push to `main` and every pull request runs the [CI workflow](.github/workflows/ci.yml):
+
+```powershell
+.\gradlew.bat ktlintCheck          # code style (ktlint + Compose rules)
+.\gradlew.bat :app:lintDebug       # Android Lint
+.\gradlew.bat testDebugUnitTest    # JVM unit tests
+.\gradlew.bat :app:assembleDebug   # build
+```
+
+To auto-format the code locally, run `.\gradlew.bat ktlintFormat`.
+
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`,
+`build:`, `ci:`, `chore:` …).
+
+## Roadmap
+
+| Milestone | Scope | Status |
+|---|---|---|
+| **M0 — Scaffolding** | Gradle and version catalog, modules, Hilt, theme, ktlint, Android Lint, CI, docs | ✅ Done |
+| **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ⏳ Next |
+| **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ⏳ |
+| **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ⏳ |
+| **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ |
+| **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ |
+| **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ |
+
+Planned after the MVP: home-screen widget, streaks and stats, local export and import.
+
+## License
+
+Released under the [MIT License](LICENSE).
