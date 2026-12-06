@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestone **M0 (scaffolding)** is done. See the [roadmap](#roadmap).
+> **Status:** early development. Milestones **M0 (scaffolding)** and **M1 (domain engine)** are done. See the [roadmap](#roadmap).
 
 ---
 
@@ -55,7 +55,7 @@ responsibilities, and the business rules live in a pure-Kotlin module so they ca
 flowchart TD
     app[":app<br/>Compose UI · ViewModels · Navigation · Hilt graph"]
     ds[":core:designsystem<br/>Material 3 theme & components"]
-    domain[":core:domain<br/>Models · recurrence engine · use cases<br/>(pure Kotlin)"]
+    domain[":core:domain<br/>Models · recurrence engine · agenda · alerts<br/>(pure Kotlin)"]
     data[":core:data<br/>Room · repositories · DataStore"]
     sched[":core:scheduling<br/>AlarmManager · notifications · receivers"]
 
@@ -71,7 +71,7 @@ flowchart TD
 |---|---|---|
 | `:app` | Entry point, Compose screens, ViewModels, navigation, dependency graph | ✅ M0 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
-| `:core:domain` | Activity and recurrence models, occurrence and timebox calculation, use cases | ⏳ M1 |
+| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, next-alert calculation | ✅ M1 |
 | `:core:data` | Room database with exported schemas and migrations, repository implementations | ⏳ M2 |
 | `:core:scheduling` | Exact or inexact alarm scheduling, notification channels, boot and time-change receivers | ⏳ M5 |
 
@@ -101,8 +101,10 @@ flowchart TD
    timebox (start time and duration), reminder offsets, and a small table of exceptions (skipped or completed
    occurrences). Concrete occurrences are derived on demand. This keeps storage tiny, makes edits to a rule apply
    instantly everywhere, and turns the hardest logic into pure, deterministic functions.
-2. **Only the next alarm is scheduled.** For each activity, the scheduler registers its next occurrence and schedules
-   the following one when it fires. Alarms are re-registered after reboot, app update and time or time-zone changes.
+2. **Only the next alarm is scheduled.** For each activity, the scheduler registers its next alert and asks for the
+   following one when it fires. `nextAlertsAfter` returns *every* alert sharing the earliest instant, because two
+   occurrences can coincide (a 24-hour reminder for tomorrow and an at-start reminder today) and returning only one
+   would make the scheduler drop the other. Alarms are re-registered after reboot, app update and time or time-zone changes.
    A periodic WorkManager job reconciles any drift. This avoids hundreds of pending alarms and stale state.
 3. **Wall-clock semantics.** Timeboxes are stored as local times and resolved in the device's current `ZoneId`, so
    "07:00 workout" stays at 07:00 across daylight-saving changes and travel. The DST edge cases (skipped and repeated
@@ -173,7 +175,7 @@ Every push to `main` and every pull request runs the [CI workflow](.github/workf
 ```powershell
 .\gradlew.bat ktlintCheck          # code style (ktlint + Compose rules)
 .\gradlew.bat :app:lintDebug       # Android Lint
-.\gradlew.bat testDebugUnitTest    # JVM unit tests
+.\gradlew.bat testDebugUnitTest :core:domain:test   # JVM unit tests
 .\gradlew.bat :app:assembleDebug   # build
 ```
 
@@ -187,8 +189,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | Milestone | Scope | Status |
 |---|---|---|
 | **M0 — Scaffolding** | Gradle and version catalog, modules, Hilt, theme, ktlint, Android Lint, CI, docs | ✅ Done |
-| **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ⏳ Next |
-| **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ⏳ |
+| **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ✅ Done |
+| **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ⏳ Next |
 | **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ⏳ |
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ |
