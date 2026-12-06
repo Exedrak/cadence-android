@@ -28,4 +28,21 @@ class ActivityTest {
         assertThrows<IllegalArgumentException> { ReminderOffset(Duration.ofMinutes(-1)) }
         assertThrows<IllegalArgumentException> { ReminderOffset(Duration.ofHours(24).plusMinutes(1)) }
     }
+
+    @Test
+    fun `a draft enforces the same title rules`() {
+        val saved = activity()
+
+        assertThrows<IllegalArgumentException> {
+            ActivityDraft(title = " ", schedule = saved.schedule, timeBox = saved.timeBox)
+        }
+    }
+
+    @Test
+    fun `a draft becomes an activity once it has an id`() {
+        val saved = activity(id = 7)
+        val draft = ActivityDraft(saved.title, saved.schedule, saved.timeBox, saved.reminders)
+
+        assertThat(draft.withId(ActivityId(7))).isEqualTo(saved)
+    }
 }
