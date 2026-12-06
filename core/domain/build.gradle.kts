@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Pure Kotlin module: business rules only, no Android dependencies.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    `java-test-fixtures`
 }
 
 java {
@@ -25,6 +26,8 @@ dependencies {
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.truth)
     testRuntimeOnly(libs.junit.platform.launcher)
+
+    testFixturesImplementation(libs.kotlinx.coroutines.core)
 }
 
 tasks.test {
