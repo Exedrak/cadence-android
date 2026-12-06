@@ -33,6 +33,13 @@ jobs:
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
 
+      # Robolectric downloads a large android-all jar per SDK level; keep it between runs.
+      - name: Cache Robolectric SDK jars
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml', '**/robolectric.properties') }}
+
       - name: Code style (ktlint)
         run: ./gradlew ktlintCheck
 
