@@ -1,0 +1,138 @@
+package dev.exedrak.cadence.feature.editor
+
+import androidx.lifecycle.SavedStateHandle
+import com.google.common.truth.Truth.assertThat
+import dev.exedrak.cadence.core.domain.model.ActivityDraft
+import dev.exedrak.cadence.core.domain.model.ActivityId
+import dev.exedrak.cadence.core.domain.model.RecurrenceRule
+import dev.exedrak.cadence.core.domain.model.Schedule
+import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.core.domain.testing.FakeActivityRepository
+import dev.exedrak.cadence.navigation.ActivityEditorDestination
+import dev.exedrak.cadence.testing.MainDispatcherRule
+import kotlinx.coroutines.test.runTest
+import org.junit.Rule
+import org.junit.Test
+import java.io.IOException
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+
+class ActivityEditorViewModelTest {
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val today = LocalDate.of(2026, 12, 7)
+    private val clock = Clock.fixed(Instant.parse("2026-12-07T15:00:00Z"), ZoneId.of("America/Bogota"))
+    private val repository = FakeActivityRepository()
+
+    @Test
+    fun `a new activity starts from a blank form dated today`() {
+        val state = newEditor().uiState.value
+
+        assertThat(state.isNew).isTrue()
+        assertThat(state.isLoading).isFalse()
+        assertThat(state.form.startDate).isEqualTo(today)
+    }
+
+    @Test
+    fun `errors stay hidden until the first save attempt, then track every edit`() {
+        val viewModel = newEditor()
+        assertThat(viewModel.uiState.value.errors).isEmpty()
+
+        viewModel.onEvent(EditorEvent.Save)
+        assertThat(viewModel.uiState.value.errors).containsExactly(FormError.BLANK_TITLE)
+        assertThat(repository.stored).isEmpty()
+
+        viewModel.onEvent(EditorEvent.TitleChanged("Workout"))
+        assertThat(viewModel.uiState.value.errors).isEmpty()
+    }
+
+    @Test
+    fun `saving a valid new activity creates it and finishes`() {
+        val viewModel = newEditor()
+
+        viewModel.onEvent(EditorEvent.TitleChanged("Workout"))
+        viewModel.onEvent(EditorEvent.RepeatChanged(RepeatKind.EVERY_N_DAYS))
+        viewModel.onEvent(EditorEvent.IntervalChanged(3))
+        viewModel.onEvent(EditorEvent.Save)
+
+        assertThat(viewModel.uiState.value.isFinished).isTrue()
+        val saved = repository.stored.single()
+        assertThat(saved.title).isEqualTo("Workout")
+        assertThat(saved.schedule.rule).isEqualTo(RecurrenceRule.EveryNDays(3))
+    }
+
+    @Test
+    fun `an existing activity is loaded into the form and updated in place`() =
+        runTest {
+            val existing = repository.create(draft("Reading"))
+            val viewModel = editorFor(existing.id)
+            assertThat(viewModel.uiState.value.form.title).isEqualTo("Reading")
+            assertThat(viewModel.uiState.value.isNew).isFalse()
+
+            viewModel.onEvent(EditorEvent.TitleChanged("Reading before bed"))
+            viewModel.onEvent(EditorEvent.DurationChanged(45))
+            viewModel.onEvent(EditorEvent.Save)
+
+            val updated = repository.stored.single()
+            assertThat(updated.id).isEqualTo(existing.id)
+            assertThat(updated.title).isEqualTo("Reading before bed")
+            assertThat(updated.timeBox.duration).isEqualTo(Duration.ofMinutes(45))
+        }
+
+    @Test
+    fun `opening an activity that no longer exists reports it and closes`() {
+        val state = editorFor(ActivityId(404)).uiState.value
+
+        assertThat(state.message).isEqualTo(EditorMessage.NOT_FOUND)
+        assertThat(state.isFinished).isTrue()
+    }
+
+    @Test
+    fun `a storage failure keeps the form open with an error message`() {
+        val viewModel = newEditor()
+        repository.failure = IOException("disk full")
+
+        viewModel.onEvent(EditorEvent.TitleChanged("Workout"))
+        viewModel.onEvent(EditorEvent.Save)
+
+        assertThat(viewModel.uiState.value.message).isEqualTo(EditorMessage.SAVE_FAILED)
+        assertThat(viewModel.uiState.value.isFinished).isFalse()
+        assertThat(viewModel.uiState.value.isSaving).isFalse()
+
+        viewModel.onEvent(EditorEvent.MessageShown)
+        assertThat(viewModel.uiState.value.message).isNull()
+    }
+
+    @Test
+    fun `deleting an existing activity removes it and finishes`() =
+        runTest {
+            val existing = repository.create(draft("Reading"))
+            val viewModel = editorFor(existing.id)
+
+            viewModel.onEvent(EditorEvent.Delete)
+
+            assertThat(repository.stored).isEmpty()
+            assertThat(viewModel.uiState.value.isFinished).isTrue()
+        }
+
+    private fun newEditor() = ActivityEditorViewModel(SavedStateHandle(), repository, clock)
+
+    private fun editorFor(id: ActivityId) =
+        ActivityEditorViewModel(
+            SavedStateHandle(mapOf(ActivityEditorDestination.ARG_ACTIVITY_ID to id.value)),
+            repository,
+            clock,
+        )
+
+    private fun draft(title: String) =
+        ActivityDraft(
+            title = title,
+            schedule = Schedule(RecurrenceRule.Daily, today),
+            timeBox = TimeBox(LocalTime.of(21, 0), Duration.ofMinutes(30)),
+        )
+}
