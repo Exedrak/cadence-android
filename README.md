@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestones **M0 (scaffolding)**, **M1 (domain engine)** and **M2 (persistence)** are done. See the [roadmap](#roadmap).
+> **Status:** early development. Milestones **M0–M3** are done: you can create, edit and delete recurring activities. The agenda view (M4) comes next. See the [roadmap](#roadmap).
 
 ---
 
@@ -69,7 +69,7 @@ flowchart TD
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `:app` | Entry point, Compose screens, ViewModels, navigation, dependency graph | ✅ M0 |
+| `:app` | Entry point, activity list and editor screens, ViewModels, type-safe navigation, dependency graph | ✅ M3 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
 | `:core:domain` | Activity and recurrence models, agenda and conflict calculation, next-alert calculation | ✅ M1 |
 | `:core:data` | Room database with exported schemas, `ActivityRepository` implementation, Hilt bindings | ✅ M2 |
@@ -118,9 +118,13 @@ flowchart TD
    renaming code never corrupts saved data. A row that breaks a domain invariant surfaces as an explicit
    `CorruptActivityException` instead of a crash deep in the UI. Schemas are exported to
    [`core/data/schemas`](core/data/schemas) and committed, so every database change shows up in code review.
-6. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+6. **Unidirectional UI state.** Each screen observes one immutable `UiState` and sends typed events to its
+   ViewModel. Composables are stateless, so the same function is used for the app, the previews and the Compose UI
+   tests, which run on the JVM through Robolectric. The editor works on an `ActivityForm` that may be invalid while
+   the user types and only becomes a domain `ActivityDraft` after validation.
+7. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-7. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+8. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -173,6 +177,15 @@ On macOS or Linux, use `./gradlew` instead of `.\gradlew.bat`.
 
 > On machines with 8 GB of RAM or less, a physical device is noticeably faster than the emulator.
 
+### Using the Android Emulator on Windows
+
+The x86_64 emulator needs hardware acceleration. If `emulator -accel-check` reports that no hypervisor is installed:
+
+1. Make sure virtualization (Intel VT-x / AMD-V) is enabled in the BIOS/UEFI.
+2. Either turn on **Windows Hypervisor Platform** (*Turn Windows features on or off*), or install the
+   **Android Emulator hypervisor driver** from Android Studio's *SDK Manager › SDK Tools*. Both need administrator
+   rights and a restart.
+
 ## Quality & CI
 
 Every push to `main` and every pull request runs the [CI workflow](.github/workflows/ci.yml):
@@ -196,8 +209,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M0 — Scaffolding** | Gradle and version catalog, modules, Hilt, theme, ktlint, Android Lint, CI, docs | ✅ Done |
 | **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ✅ Done |
 | **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ✅ Done |
-| **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ⏳ Next |
-| **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ |
+| **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ✅ Done |
+| **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ Next |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ |
 
