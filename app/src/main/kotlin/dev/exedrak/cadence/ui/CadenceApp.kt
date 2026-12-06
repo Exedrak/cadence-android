@@ -1,63 +1,30 @@
 package dev.exedrak.cadence.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.dp
-import dev.exedrak.cadence.R
-import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
+import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import dev.exedrak.cadence.feature.activities.ActivitiesRoute
+import dev.exedrak.cadence.feature.editor.ActivityEditorRoute
+import dev.exedrak.cadence.navigation.ActivitiesDestination
+import dev.exedrak.cadence.navigation.ActivityEditorDestination
 
-/** App shell. Navigation and feature screens are introduced in later milestones. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** App shell: owns navigation between feature screens. */
 @Composable
 fun CadenceApp(modifier: Modifier = Modifier) {
-    Scaffold(
-        modifier = modifier,
-        topBar = {
-            CenterAlignedTopAppBar(title = { Text(stringResource(R.string.app_name)) })
-        },
-    ) { innerPadding ->
-        AgendaEmptyState(modifier = Modifier.padding(innerPadding))
-    }
-}
-
-@Composable
-private fun AgendaEmptyState(modifier: Modifier = Modifier) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = stringResource(R.string.agenda_empty_title),
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            text = stringResource(R.string.agenda_empty_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-@PreviewLightDark
-@Composable
-private fun CadenceAppPreview() {
-    CadenceTheme(dynamicColor = false) {
-        CadenceApp()
+    val navController = rememberNavController()
+    NavHost(navController = navController, startDestination = ActivitiesDestination, modifier = modifier) {
+        composable<ActivitiesDestination> {
+            ActivitiesRoute(
+                onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
+                onOpenActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+            )
+        }
+        composable<ActivityEditorDestination> {
+            // dropUnlessResumed ignores a second close request while the exit transition runs.
+            ActivityEditorRoute(onClose = dropUnlessResumed { navController.popBackStack() })
+        }
     }
 }
