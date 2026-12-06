@@ -1,0 +1,18 @@
+package dev.exedrak.cadence.navigation
+
+import kotlinx.serialization.Serializable
+
+/** List of all activities; the start destination. */
+@Serializable
+data object ActivitiesDestination
+
+/** Activity editor. A `null` [activityId] creates a new activity. */
+@Serializable
+data class ActivityEditorDestination(
+    val activityId: Long? = null,
+) {
+    companion object {
+        /** Saved-state key of [activityId]; must match the property name. */
+        const val ARG_ACTIVITY_ID = "activityId"
+    }
+}
