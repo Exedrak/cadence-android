@@ -25,5 +25,6 @@ rootProject.name = "cadence-android"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 include(":app")
+include(":core:data")
 include(":core:designsystem")
 include(":core:domain")
