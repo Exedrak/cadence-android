@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Cadence</string>
+    <string name="agenda_empty_title">Nothing scheduled yet</string>
+    <string name="agenda_empty_body">Your recurring activities and timeboxes will show up here.</string>
+</resources>

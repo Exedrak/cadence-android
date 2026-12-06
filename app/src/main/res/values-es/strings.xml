@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="agenda_empty_title">Aún no hay nada programado</string>
+    <string name="agenda_empty_body">Tus actividades recurrentes y timeboxes aparecerán aquí.</string>
+</resources>
