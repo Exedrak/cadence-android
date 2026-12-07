@@ -12,6 +12,7 @@ import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.domain.model.Activity
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import java.time.DayOfWeek
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -99,4 +100,28 @@ private fun timeRangeText(
     val formatter = rememberTimeFormatter()
     val end = start.plus(activity.timeBox.duration)
     return stringResource(R.string.summary_time_range, formatter.format(start), formatter.format(end))
+}
+
+/** Formats a date with a localized pattern built from a [skeleton] such as `"EEEMMMd"`. */
+@Composable
+fun rememberSkeletonFormatter(skeleton: String): DateTimeFormatter {
+    val locale = currentLocale()
+    return remember(locale, skeleton) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
+    }
+}
+
+/** "Today", "Tomorrow", "Yesterday" or a short date such as "Wed, Dec 9". */
+@Composable
+fun relativeDayText(
+    date: LocalDate,
+    today: LocalDate,
+): String {
+    val formatter = rememberSkeletonFormatter("EEEMMMd")
+    return when (date) {
+        today -> stringResource(R.string.agenda_today)
+        today.plusDays(1) -> stringResource(R.string.agenda_tomorrow)
+        today.minusDays(1) -> stringResource(R.string.agenda_yesterday)
+        else -> formatter.format(date)
+    }
 }
