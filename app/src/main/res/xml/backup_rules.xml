@@ -3,5 +3,7 @@
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="sharedpref" path="." />
+    <!-- Device-specific reminder state: restoring it elsewhere could replay old reminders. -->
+    <exclude domain="sharedpref" path="alert_cursor.xml" />
     <include domain="file" path="datastore/" />
 </full-backup-content>
