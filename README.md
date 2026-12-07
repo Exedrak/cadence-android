@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestones **M0–M3** are done: you can create, edit and delete recurring activities. The agenda view (M4) comes next. See the [roadmap](#roadmap).
+> **Status:** early development. Milestones **M0–M4** are done: you can plan recurring activities and follow them in a day or week agenda, marking each occurrence as done or skipped. Reliable alerts (M5) come next. See the [roadmap](#roadmap).
 
 ---
 
@@ -44,7 +44,7 @@ It works without an account, a backend or a network connection. Your data stays 
 
 | Agenda (day) | Agenda (week) | Activity editor | Reminder |
 |---|---|---|---|
-| _coming in M4_ | _coming in M4_ | _coming in M3_ | _coming in M5_ |
+| _pending_ | _pending_ | _pending_ | _coming in M5_ |
 
 ## Architecture
 
@@ -69,10 +69,10 @@ flowchart TD
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `:app` | Entry point, activity list and editor screens, ViewModels, type-safe navigation, dependency graph | ✅ M3 |
+| `:app` | Entry point, agenda (day and week), activity list and editor screens, ViewModels, type-safe navigation, dependency graph | ✅ M4 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
-| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, next-alert calculation | ✅ M1 |
-| `:core:data` | Room database with exported schemas, `ActivityRepository` implementation, Hilt bindings | ✅ M2 |
+| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, occurrence status, next-alert calculation | ✅ M4 |
+| `:core:data` | Room database with exported schemas and tested migrations, repository implementations, Hilt bindings | ✅ M4 |
 | `:core:scheduling` | Exact or inexact alarm scheduling, notification channels, boot and time-change receivers | ⏳ M5 |
 
 **Dependency rule:** `domain` depends on nothing Android. `data` and `scheduling` implement interfaces declared in
@@ -122,9 +122,13 @@ flowchart TD
    ViewModel. Composables are stateless, so the same function is used for the app, the previews and the Compose UI
    tests, which run on the JVM through Robolectric. The editor works on an `ActivityForm` that may be invalid while
    the user types and only becomes a domain `ActivityDraft` after validation.
-7. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+7. **Occurrence status is an exception, not a copy.** Marking one occurrence as done or skipped stores a single row
+   keyed by activity and date (schema v2). *Pending* is the absence of a row, so the table stays small and deleting an
+   activity cascades. Skipped occurrences do not count as overlaps. The v1→v2 auto-migration is covered by a
+   `MigrationTestHelper` test against the committed schemas.
+8. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-8. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+9. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -210,8 +214,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M1 — Domain** | Recurrence engine (daily, weekdays, every *N* days), timebox and occurrence calculation, TDD with DST edge cases | ✅ Done |
 | **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ✅ Done |
 | **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ✅ Done |
-| **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ⏳ Next |
-| **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ |
+| **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ✅ Done |
+| **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ Next |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ |
 
 Planned after the MVP: home-screen widget, streaks and stats, local export and import.
