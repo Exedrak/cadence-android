@@ -1,5 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Navegación -->
+    <string name="nav_agenda">Agenda</string>
+    <string name="nav_activities">Actividades</string>
+
+    <!-- Agenda -->
+    <string name="agenda_today">Hoy</string>
+    <string name="agenda_tomorrow">Mañana</string>
+    <string name="agenda_yesterday">Ayer</string>
+    <string name="agenda_mode_day">Día</string>
+    <string name="agenda_mode_week">Semana</string>
+    <string name="action_previous_period">Anterior</string>
+    <string name="action_next_period">Siguiente</string>
+    <string name="action_go_to_today">Hoy</string>
+    <string name="agenda_empty_day">Nada planeado.</string>
+    <string name="agenda_load_failed">No se pudo cargar tu agenda.</string>
+    <string name="agenda_update_failed">No se pudo actualizar. Inténtalo de nuevo.</string>
+    <string name="status_done">Hecha</string>
+    <string name="status_skipped">Saltada</string>
+    <string name="agenda_conflict">Se solapa con otro bloque</string>
+    <string name="action_mark_done">Marcar como hecha</string>
+    <string name="action_skip_occurrence">Saltar esta vez</string>
+    <string name="action_mark_pending">Marcar como pendiente</string>
+    <string name="action_edit_activity">Editar actividad</string>
+
     <!-- Lista de actividades -->
     <string name="activities_empty_title">Aún no hay nada programado</string>
     <string name="activities_empty_body">Toca “Nueva actividad” para planear tu primer bloque recurrente.</string>

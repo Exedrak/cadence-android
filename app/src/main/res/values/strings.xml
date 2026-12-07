@@ -2,6 +2,31 @@
 <resources>
     <string name="app_name" translatable="false">Cadence</string>
 
+    <!-- Navigation -->
+    <string name="nav_agenda">Agenda</string>
+    <string name="nav_activities">Activities</string>
+
+    <!-- Agenda -->
+    <string name="agenda_today">Today</string>
+    <string name="agenda_tomorrow">Tomorrow</string>
+    <string name="agenda_yesterday">Yesterday</string>
+    <string name="agenda_mode_day">Day</string>
+    <string name="agenda_mode_week">Week</string>
+    <string name="action_previous_period">Previous</string>
+    <string name="action_next_period">Next</string>
+    <string name="action_go_to_today">Today</string>
+    <string name="agenda_empty_day">Nothing planned.</string>
+    <string name="agenda_load_failed">Couldn’t load your agenda.</string>
+    <string name="agenda_update_failed">Couldn’t update. Try again.</string>
+    <string name="status_done">Done</string>
+    <string name="status_skipped">Skipped</string>
+    <string name="agenda_conflict">Overlaps another block</string>
+    <string name="action_mark_done">Mark as done</string>
+    <string name="action_skip_occurrence">Skip this time</string>
+    <string name="action_mark_pending">Mark as pending</string>
+    <string name="action_edit_activity">Edit activity</string>
+    <string name="week_range" translatable="false">%1$s – %2$s</string>
+
     <!-- Activities list -->
     <string name="activities_empty_title">Nothing scheduled yet</string>
     <string name="activities_empty_body">Tap “New activity” to plan your first recurring time block.</string>
