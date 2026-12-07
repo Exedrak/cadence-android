@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestones **M0–M4** are done: you can plan recurring activities and follow them in a day or week agenda, marking each occurrence as done or skipped. Reliable alerts (M5) come next. See the [roadmap](#roadmap).
+> **Status:** early development. Milestones **M0–M5** are done: you can plan recurring activities, follow them in a day or week agenda, and get reminders that survive reboots, clock changes and denied exact alarms. Polish and Play readiness (M6) come next. See the [roadmap](#roadmap).
 
 ---
 
@@ -44,7 +44,7 @@ It works without an account, a backend or a network connection. Your data stays 
 
 | Agenda (day) | Agenda (week) | Activity editor | Reminder |
 |---|---|---|---|
-| _pending_ | _pending_ | _pending_ | _coming in M5_ |
+| _pending_ | _pending_ | _pending_ | _pending_ |
 
 ## Architecture
 
@@ -69,11 +69,11 @@ flowchart TD
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `:app` | Entry point, agenda (day and week), activity list and editor screens, ViewModels, type-safe navigation, dependency graph | ✅ M4 |
+| `:app` | Entry point, agenda (day and week), activity list and editor screens, reminder status banner, ViewModels, type-safe navigation, dependency graph | ✅ M5 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
-| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, occurrence status, next-alert calculation | ✅ M4 |
+| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, occurrence status, alert calculation and reconciliation | ✅ M5 |
 | `:core:data` | Room database with exported schemas and tested migrations, repository implementations, Hilt bindings | ✅ M4 |
-| `:core:scheduling` | Exact or inexact alarm scheduling, notification channels, boot and time-change receivers | ⏳ M5 |
+| `:core:scheduling` | Exact or inexact alarm scheduling, reminder notifications, boot and time-change receivers, periodic safety check | ✅ M5 |
 
 **Dependency rule:** `domain` depends on nothing Android. `data` and `scheduling` implement interfaces declared in
 `domain`. The UI only talks to use cases and repositories through those interfaces.
@@ -86,13 +86,13 @@ flowchart TD
 | UI | Jetpack Compose, Material 3, dynamic color |
 | Architecture | Clean Architecture, MVVM, unidirectional data flow with `StateFlow` |
 | Dependency injection | Hilt (KSP) |
-| Persistence | Room (KSP), DataStore |
+| Persistence | Room (KSP); SharedPreferences for small device-local state |
 | Concurrency | Kotlin Coroutines and Flow |
 | Date & time | `java.time` (native on API 26+) |
 | Scheduling | `AlarmManager` for punctual alerts, WorkManager for periodic reconciliation |
 | Build | Gradle (Kotlin DSL), version catalog, AGP 9 with built-in Kotlin |
 | Static analysis | ktlint (with Compose rules), Android Lint |
-| Testing | JUnit, Truth, Turbine, MockK, Robolectric, Compose UI tests |
+| Testing | JUnit, Truth, Turbine, Robolectric, Compose UI tests, hand-written fakes |
 | CI | GitHub Actions, Dependabot |
 
 ## Key technical decisions
@@ -101,18 +101,27 @@ flowchart TD
    timebox (start time and duration), reminder offsets, and a small table of exceptions (skipped or completed
    occurrences). Concrete occurrences are derived on demand. This keeps storage tiny, makes edits to a rule apply
    instantly everywhere, and turns the hardest logic into pure, deterministic functions.
-2. **Only the next alarm is scheduled.** For each activity, the scheduler registers its next alert and asks for the
-   following one when it fires. `nextAlertsAfter` returns *every* alert sharing the earliest instant, because two
-   occurrences can coincide (a 24-hour reminder for tomorrow and an at-start reminder today) and returning only one
-   would make the scheduler drop the other. Alarms are re-registered after reboot, app update and time or time-zone changes.
-   A periodic WorkManager job reconciles any drift. This avoids hundreds of pending alarms and stale state.
+2. **One wake-up, one reconciliation function.** Only a single alarm is pending: the earliest alert across all
+   activities. `ReconcileAlerts` is the only entry point, and every trigger calls it:
+   - the alarm itself;
+   - boot, app update, clock and time-zone changes;
+   - the user granting exact alarms;
+   - app start, which also heals a force stop that cleared the alarm;
+   - any edit to an activity;
+   - a periodic WorkManager safety check.
+
+   Each run shows the reminders due since a stored cursor, then schedules the next wake-up. Alerts missed during a
+   reboot or delayed by an inexact alarm are therefore caught up. Reminders for occurrences that are done, skipped
+   or already over stay silent. Because each run recomputes everything from the database, a lost or stale trigger is
+   corrected by the next one, and the app never holds hundreds of pending alarms.
 3. **Wall-clock semantics.** Timeboxes are stored as local times and resolved in the device's current `ZoneId`, so
    "07:00 workout" stays at 07:00 across daylight-saving changes and travel. The DST edge cases (skipped and repeated
    hours) are covered by unit tests.
 4. **Play-policy friendly alarms.** The app uses `SCHEDULE_EXACT_ALARM`, which the user can grant or revoke, and falls
    back to inexact alarms when it is denied. It does not use the restricted `USE_EXACT_ALARM` or
-   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permissions. For battery optimisation, the app guides the user to the system
-   setting instead.
+   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permissions. Alarms are allowed in Doze. When something limits reminders,
+   the agenda shows one banner with the most severe issue (notifications off, inexact alarms, or a dismissible battery
+   tip), and the banner links to the matching system screen.
 5. **A storage format independent of the code.** Dates are stored as epoch days, times as seconds of day and durations
    as seconds (compact, sortable, lossless). The recurrence type uses stable string codes instead of enum names, so
    renaming code never corrupts saved data. A row that breaks a domain invariant surfaces as an explicit
@@ -135,9 +144,9 @@ flowchart TD
 
 | Permission | Why | When it is requested |
 |---|---|---|
-| `POST_NOTIFICATIONS` (API 33+) | Show timebox reminders | In context, the first time you enable a reminder (M5) |
-| `SCHEDULE_EXACT_ALARM` (API 31+) | Fire reminders at the exact minute | Explained in-app, then you grant it in system settings. Inexact fallback if declined (M5) |
-| `RECEIVE_BOOT_COMPLETED` | Restore reminders after a reboot | Install-time, no prompt (M5) |
+| `POST_NOTIFICATIONS` (API 33+) | Show timebox reminders | In context, when you add a reminder to an activity. If denied, the agenda explains how to turn it back on |
+| `SCHEDULE_EXACT_ALARM` (API 31+) | Fire reminders at the exact minute | Explained in the agenda, then granted in system settings. Reminders fall back to inexact alarms while it is denied |
+| `RECEIVE_BOOT_COMPLETED` | Restore reminders after a reboot | Install-time, no prompt |
 
 There is no `INTERNET` permission, no analytics and no third-party SDK. Data is included only in the user's own Android
 backup and device-to-device transfer (see [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)).
@@ -181,6 +190,23 @@ On macOS or Linux, use `./gradlew` instead of `.\gradlew.bat`.
 
 > On machines with 8 GB of RAM or less, a physical device is noticeably faster than the emulator.
 
+### Checking reminders on a device
+
+Create an activity that starts in a few minutes with an *At start* reminder, then use these commands:
+
+```powershell
+# The pending wake-up (one alarm for the whole app)
+adb shell dumpsys alarm | Select-String -Context 0,3 "dev.exedrak.cadence"
+# Deny exact alarms: reminders keep working, a few minutes late at worst, and the agenda explains why
+adb shell appops set dev.exedrak.cadence.debug SCHEDULE_EXACT_ALARM deny
+# Simulate Doze: the alarm still fires
+adb shell dumpsys deviceidle force-idle
+adb shell dumpsys deviceidle unforce
+```
+
+Rebooting the phone, or changing its time or time zone, re-registers the alarm. A reminder that came due while the
+phone was off is shown on boot, provided its block has not ended yet.
+
 ### Using the Android Emulator on Windows
 
 The x86_64 emulator needs hardware acceleration. If `emulator -accel-check` reports that no hypervisor is installed:
@@ -215,8 +241,8 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M2 — Persistence** | Room schema, exported migrations, repositories and their tests | ✅ Done |
 | **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ✅ Done |
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ✅ Done |
-| **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ⏳ Next |
-| **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ |
+| **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ✅ Done |
+| **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ Next |
 
 Planned after the MVP: home-screen widget, streaks and stats, local export and import.
 
