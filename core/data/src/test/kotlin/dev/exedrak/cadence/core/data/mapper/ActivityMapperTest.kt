@@ -67,7 +67,7 @@ class ActivityMapperTest {
                 emptyList(),
             )
 
-        assertThrows(CorruptActivityException::class.java) { row.toDomain() }
+        assertThrows(CorruptDataException::class.java) { row.toDomain() }
     }
 
     @Test
@@ -82,7 +82,7 @@ class ActivityMapperTest {
             )
 
         corruptRows.forEach { row ->
-            assertThrows(CorruptActivityException::class.java) { ActivityWithReminders(row, emptyList()).toDomain() }
+            assertThrows(CorruptDataException::class.java) { ActivityWithReminders(row, emptyList()).toDomain() }
         }
     }
 

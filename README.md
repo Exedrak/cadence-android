@@ -116,7 +116,7 @@ flowchart TD
 5. **A storage format independent of the code.** Dates are stored as epoch days, times as seconds of day and durations
    as seconds (compact, sortable, lossless). The recurrence type uses stable string codes instead of enum names, so
    renaming code never corrupts saved data. A row that breaks a domain invariant surfaces as an explicit
-   `CorruptActivityException` instead of a crash deep in the UI. Schemas are exported to
+   `CorruptDataException` instead of a crash deep in the UI. Schemas are exported to
    [`core/data/schemas`](core/data/schemas) and committed, so every database change shows up in code review.
 6. **Unidirectional UI state.** Each screen observes one immutable `UiState` and sends typed events to its
    ViewModel. Composables are stateless, so the same function is used for the app, the previews and the Compose UI
