@@ -21,8 +21,8 @@ internal object RuleTypeCodes {
     const val EVERY_N_DAYS = "every_n_days"
 }
 
-/** Thrown when a stored row cannot be turned into a valid domain object. */
-internal class CorruptActivityException(
+/** Thrown when a stored row cannot be turned into a valid domain object (activity or occurrence status). */
+internal class CorruptDataException(
     message: String,
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)
@@ -41,7 +41,7 @@ internal fun ActivityWithReminders.toDomain(): Activity =
             reminders = reminders.mapTo(mutableSetOf()) { ReminderOffset(Duration.ofSeconds(it.offsetSeconds)) },
         )
     } catch (e: IllegalArgumentException) {
-        throw CorruptActivityException("Activity ${activity.id} has invalid stored data", e)
+        throw CorruptDataException("Activity ${activity.id} has invalid stored data", e)
     }
 
 internal fun ActivityDraft.toEntity(): ActivityEntity = toEntity(id = 0, title, schedule, timeBox)
@@ -97,12 +97,12 @@ private fun ActivityEntity.toSchedule(): Schedule {
 
             RuleTypeCodes.EVERY_N_DAYS -> {
                 RecurrenceRule.EveryNDays(
-                    intervalDays ?: throw CorruptActivityException("Activity $id has no interval for '$ruleType'"),
+                    intervalDays ?: throw CorruptDataException("Activity $id has no interval for '$ruleType'"),
                 )
             }
 
             else -> {
-                throw CorruptActivityException("Activity $id has unknown rule type '$ruleType'")
+                throw CorruptDataException("Activity $id has unknown rule type '$ruleType'")
             }
         }
     return Schedule(
