@@ -1,30 +1,107 @@
 package dev.exedrak.cadence.ui
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.dropUnlessResumed
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavDestination.Companion.hierarchy
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import dev.exedrak.cadence.R
+import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.feature.activities.ActivitiesRoute
+import dev.exedrak.cadence.feature.agenda.AgendaRoute
 import dev.exedrak.cadence.feature.editor.ActivityEditorRoute
 import dev.exedrak.cadence.navigation.ActivitiesDestination
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
+import dev.exedrak.cadence.navigation.AgendaDestination
+import kotlin.reflect.KClass
 
-/** App shell: owns navigation between feature screens. */
+/** Destinations reachable from the bottom navigation bar. */
+private enum class TopLevelDestination(
+    val route: Any,
+    val routeClass: KClass<*>,
+    @param:DrawableRes val icon: Int,
+    @param:StringRes val label: Int,
+) {
+    AGENDA(AgendaDestination, AgendaDestination::class, CadenceIcons.Today, R.string.nav_agenda),
+    ACTIVITIES(ActivitiesDestination, ActivitiesDestination::class, CadenceIcons.List, R.string.nav_activities),
+}
+
+/** App shell: bottom navigation between top-level screens, full-screen editor on top. */
 @Composable
 fun CadenceApp(modifier: Modifier = Modifier) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = ActivitiesDestination, modifier = modifier) {
-        composable<ActivitiesDestination> {
-            ActivitiesRoute(
-                onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
-                onOpenActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
-            )
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = backStackEntry?.destination
+    val showBottomBar = TopLevelDestination.entries.any { top -> currentDestination?.hasRoute(top.routeClass) == true }
+
+    Scaffold(
+        modifier = modifier,
+        // Screens draw their own top bars and insets; this scaffold only reserves room for the bottom bar.
+        contentWindowInsets = WindowInsets(0),
+        bottomBar = {
+            if (showBottomBar) {
+                NavigationBar {
+                    TopLevelDestination.entries.forEach { top ->
+                        NavigationBarItem(
+                            selected = currentDestination?.hierarchy?.any { it.hasRoute(top.routeClass) } == true,
+                            onClick = { navController.navigateToTopLevel(top) },
+                            icon = { Icon(painterResource(top.icon), contentDescription = null) },
+                            label = { Text(stringResource(top.label)) },
+                        )
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = navController,
+            startDestination = AgendaDestination,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+        ) {
+            composable<AgendaDestination> {
+                AgendaRoute(
+                    onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
+                    onEditActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+                )
+            }
+            composable<ActivitiesDestination> {
+                ActivitiesRoute(
+                    onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
+                    onOpenActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+                )
+            }
+            composable<ActivityEditorDestination> {
+                // dropUnlessResumed ignores a second close request while the exit transition runs.
+                ActivityEditorRoute(onClose = dropUnlessResumed { navController.popBackStack() })
+            }
         }
-        composable<ActivityEditorDestination> {
-            // dropUnlessResumed ignores a second close request while the exit transition runs.
-            ActivityEditorRoute(onClose = dropUnlessResumed { navController.popBackStack() })
-        }
+    }
+}
+
+/** Switches tabs keeping one copy of each tab on the back stack and restoring its state. */
+private fun NavHostController.navigateToTopLevel(destination: TopLevelDestination) {
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id) { saveState = true }
+        launchSingleTop = true
+        restoreState = true
     }
 }
