@@ -29,6 +29,7 @@ androidxHilt = "1.4.0"
 # Kotlin libraries
 coroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
+javaxInject = "1"
 
 # Testing
 robolectric = "4.18.1"
@@ -56,6 +57,7 @@ androidx-compose-ui-test-junit4 = { module = "androidx.compose.ui:ui-test-junit4
 androidx-compose-ui-test-manifest = { module = "androidx.compose.ui:ui-test-manifest" }
 androidx-compose-material3 = { module = "androidx.compose.material3:material3" }
 
+javax-inject = { module = "javax.inject:javax.inject", version.ref = "javaxInject" }
 hilt-android = { module = "com.google.dagger:hilt-android", version.ref = "hilt" }
 hilt-compiler = { module = "com.google.dagger:hilt-compiler", version.ref = "hilt" }
 androidx-hilt-lifecycle-viewmodel-compose = { module = "androidx.hilt:hilt-lifecycle-viewmodel-compose", version.ref = "androidxHilt" }

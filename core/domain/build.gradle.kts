@@ -21,10 +21,14 @@ kotlin {
 
 dependencies {
     api(libs.kotlinx.coroutines.core)
+    // JSR-330 annotations only, so use cases can be injected without a DI framework dependency.
+    implementation(libs.javax.inject)
 
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(testFixtures(project))
     testRuntimeOnly(libs.junit.platform.launcher)
 
     testFixturesImplementation(libs.kotlinx.coroutines.core)
