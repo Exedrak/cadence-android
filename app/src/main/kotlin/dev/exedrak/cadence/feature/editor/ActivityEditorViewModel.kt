@@ -4,10 +4,10 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.exedrak.cadence.common.attempt
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.repository.ActivityRepository
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -196,14 +196,3 @@ class ActivityEditorViewModel
     }
 
 private fun ActivityForm.errorsOrEmpty(): Set<FormError> = (validate() as? FormValidation.Invalid)?.errors.orEmpty()
-
-/** Like [runCatching], but never swallows coroutine cancellation. */
-@Suppress("TooGenericExceptionCaught") // Storage can fail in many ways; every failure is reported to the user.
-private inline fun <T> attempt(block: () -> T): Result<T> =
-    try {
-        Result.success(block())
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
