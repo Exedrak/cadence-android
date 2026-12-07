@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reminder_channel_name">Recordatorios</string>
+    <string name="reminder_channel_description">Avisos antes de que empiece un bloque de tiempo y cuando empieza</string>
+    <string name="reminder_starting_now">Empieza ahora · %1$s – %2$s</string>
+    <string name="reminder_starts_at">Próximamente · %1$s – %2$s</string>
+    <string name="reminder_action_done">Hecho</string>
+    <string name="reminder_action_skip">Omitir</string>
+</resources>
