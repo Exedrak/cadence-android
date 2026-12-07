@@ -60,6 +60,7 @@ import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.feature.reminders.ReminderStatusBanner
 import dev.exedrak.cadence.ui.format.relativeDayText
 import dev.exedrak.cadence.ui.format.rememberSkeletonFormatter
 import dev.exedrak.cadence.ui.format.rememberTimeFormatter
@@ -93,6 +94,7 @@ fun AgendaRoute(
         onEditActivity = onEditActivity,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
+        banner = { ReminderStatusBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) },
     )
 }
 
@@ -105,6 +107,7 @@ fun AgendaScreen(
     onEditActivity: (ActivityId) -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    banner: @Composable () -> Unit = {},
 ) {
     // Saved as plain values so the sheet survives configuration changes.
     var selectedActivityId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -159,6 +162,7 @@ fun AgendaScreen(
                 onModeChange = { onEvent(AgendaEvent.ModeChanged(it)) },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
+            banner()
             if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             } else {
