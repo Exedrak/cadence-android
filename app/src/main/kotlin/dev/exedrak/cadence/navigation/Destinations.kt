@@ -2,7 +2,11 @@ package dev.exedrak.cadence.navigation
 
 import kotlinx.serialization.Serializable
 
-/** List of all activities; the start destination. */
+/** Day and week agenda; the start destination. */
+@Serializable
+data object AgendaDestination
+
+/** List of all activities. */
 @Serializable
 data object ActivitiesDestination
 
