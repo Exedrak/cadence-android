@@ -10,8 +10,11 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dev.exedrak.cadence.core.data.local.ActivityDao
 import dev.exedrak.cadence.core.data.local.CadenceDatabase
+import dev.exedrak.cadence.core.data.local.OccurrenceStatusDao
 import dev.exedrak.cadence.core.data.repository.RoomActivityRepository
+import dev.exedrak.cadence.core.data.repository.RoomOccurrenceStatusRepository
 import dev.exedrak.cadence.core.domain.repository.ActivityRepository
+import dev.exedrak.cadence.core.domain.repository.OccurrenceStatusRepository
 import javax.inject.Singleton
 
 @Module
@@ -19,6 +22,9 @@ import javax.inject.Singleton
 internal abstract class DataModule {
     @Binds
     abstract fun bindActivityRepository(impl: RoomActivityRepository): ActivityRepository
+
+    @Binds
+    abstract fun bindOccurrenceStatusRepository(impl: RoomOccurrenceStatusRepository): OccurrenceStatusRepository
 
     companion object {
         @Provides
@@ -29,5 +35,8 @@ internal abstract class DataModule {
 
         @Provides
         fun provideActivityDao(database: CadenceDatabase): ActivityDao = database.activityDao()
+
+        @Provides
+        fun provideOccurrenceStatusDao(database: CadenceDatabase): OccurrenceStatusDao = database.occurrenceStatusDao()
     }
 }

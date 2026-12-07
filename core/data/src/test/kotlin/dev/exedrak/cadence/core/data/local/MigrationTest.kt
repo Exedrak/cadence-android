@@ -1,0 +1,57 @@
+package dev.exedrak.cadence.core.data.local
+
+import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+/** Upgrades a database created from the exported v1 schema and checks that user data survives. */
+@RunWith(RobolectricTestRunner::class)
+class MigrationTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+
+    @get:Rule
+    val helper =
+        MigrationTestHelper(
+            instrumentation = instrumentation,
+            file = instrumentation.targetContext.getDatabasePath(DB_NAME),
+            driver = AndroidSQLiteDriver(),
+            databaseClass = CadenceDatabase::class,
+        )
+
+    @Test
+    fun `migrating from 1 to 2 keeps activities and reminders and adds occurrence statuses`() {
+        helper.createDatabase(1).use { v1 ->
+            v1.execSQL(
+                """
+                INSERT INTO activities (id, title, rule_type, weekdays_mask, interval_days, start_epoch_day,
+                    end_epoch_day, start_second_of_day, duration_seconds)
+                VALUES (1, 'Workout', 'daily', 0, NULL, 20429, NULL, 25200, 2700)
+                """.trimIndent(),
+            )
+            v1.execSQL("INSERT INTO activity_reminders (activity_id, offset_seconds) VALUES (1, 600)")
+        }
+
+        // Validates the migrated schema against the exported 2.json.
+        helper.runMigrationsAndValidate(2).use { v2 ->
+            v2.prepare("SELECT title FROM activities WHERE id = 1").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getText(0)).isEqualTo("Workout")
+            }
+            v2.prepare("SELECT COUNT(*) FROM activity_reminders").use {
+                it.step()
+                assertThat(it.getLong(0)).isEqualTo(1L)
+            }
+            v2.execSQL("INSERT INTO occurrence_statuses (activity_id, epoch_day, status) VALUES (1, 20429, 'done')")
+        }
+    }
+
+    private companion object {
+        const val DB_NAME = "migration-test.db"
+    }
+}
