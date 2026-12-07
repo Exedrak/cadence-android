@@ -87,4 +87,15 @@
 
     <!-- Resúmenes -->
     <string name="summary_daily">Todos los días</string>
+
+    <!-- Reminder status banner -->
+    <string name="reminders_blocked_title">Los recordatorios están desactivados</string>
+    <string name="reminders_blocked_body">Permite las notificaciones para que Cadence te avise cuando un bloque esté por empezar.</string>
+    <string name="reminders_inexact_title">Los recordatorios pueden llegar unos minutos tarde</string>
+    <string name="reminders_inexact_body">Permite alarmas y recordatorios para que lleguen en el minuto exacto.</string>
+    <string name="reminders_battery_title">Haz los recordatorios más fiables</string>
+    <string name="reminders_battery_body">Algunos teléfonos retrasan las alarmas para ahorrar batería. Si los recordatorios llegan tarde, excluye Cadence de la optimización de batería.</string>
+    <string name="reminders_action_allow">Permitir</string>
+    <string name="reminders_action_settings">Abrir ajustes</string>
+    <string name="reminders_action_not_now">Ahora no</string>
 </resources>

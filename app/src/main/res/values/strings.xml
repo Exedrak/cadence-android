@@ -90,4 +90,15 @@
     <string name="summary_daily">Every day</string>
     <string name="summary_time_range" translatable="false">%1$s – %2$s</string>
     <string name="summary_separator" translatable="false">%1$s · %2$s</string>
+
+    <!-- Reminder status banner -->
+    <string name="reminders_blocked_title">Reminders are off</string>
+    <string name="reminders_blocked_body">Allow notifications so Cadence can tell you when a block is about to start.</string>
+    <string name="reminders_inexact_title">Reminders may be a few minutes late</string>
+    <string name="reminders_inexact_body">Allow alarms and reminders so they arrive at the exact minute.</string>
+    <string name="reminders_battery_title">Make reminders more reliable</string>
+    <string name="reminders_battery_body">Some phones delay alarms to save battery. If reminders arrive late, exclude Cadence from battery optimization.</string>
+    <string name="reminders_action_allow">Allow</string>
+    <string name="reminders_action_settings">Open settings</string>
+    <string name="reminders_action_not_now">Not now</string>
 </resources>

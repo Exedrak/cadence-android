@@ -66,6 +66,7 @@ import dev.exedrak.cadence.ui.format.rememberOrderedWeekdays
 import dev.exedrak.cadence.ui.format.rememberTimeFormatter
 import dev.exedrak.cadence.ui.format.reminderText
 import dev.exedrak.cadence.ui.format.shortName
+import dev.exedrak.cadence.ui.permission.rememberNotificationPermissionRequest
 import java.time.LocalDate
 
 private val DURATION_PRESETS = listOf(15, 30, 45, 60, 90)
@@ -91,9 +92,16 @@ fun ActivityEditorRoute(
         }
     }
 
+    // Ask for notifications in context: when the user adds a reminder, not on first launch.
+    val requestNotifications = rememberNotificationPermissionRequest()
     ActivityEditorScreen(
         state = state,
-        onEvent = viewModel::onEvent,
+        onEvent = { event ->
+            if (event is EditorEvent.ReminderToggled && event.minutes !in state.form.reminderMinutes) {
+                requestNotifications()
+            }
+            viewModel.onEvent(event)
+        },
         onClose = onClose,
         snackbarHostState = snackbarHostState,
         modifier = modifier,
