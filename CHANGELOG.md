@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
+Installs over 0.1.1 and keeps your activities and their history.
+
 ### Added
 
 - Each activity has a color, picked in the editor; new activities start with the least used one.
@@ -46,6 +50,7 @@ First release: a complete offline MVP.
 - English and Spanish, with per-app language selection on Android 13+.
 - Material 3 with dynamic color, and a full teal palette for light and dark themes.
 
-[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Exedrak/cadence-android/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Exedrak/cadence-android/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Exedrak/cadence-android/releases/tag/v0.1.0
