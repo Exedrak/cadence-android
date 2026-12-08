@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
@@ -13,7 +14,18 @@ import androidx.room.Relation
  * Dates are stored as epoch days, times as seconds of day and durations as seconds: compact, sortable and lossless.
  * [ruleType] and [color] hold stable codes rather than enum names, so code renames never break data.
  */
-@Entity(tableName = "activities")
+@Entity(
+    tableName = "activities",
+    foreignKeys = [
+        ForeignKey(
+            entity = ProjectEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["project_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("project_id")],
+)
 internal data class ActivityEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
@@ -28,6 +40,18 @@ internal data class ActivityEntity(
     @ColumnInfo(name = "duration_seconds") val durationSeconds: Long,
     /** A stable code (see `ColorCodes`). The default fills rows created before schema 3. */
     @ColumnInfo(name = "color", defaultValue = "'teal'") val color: String = "teal",
+    /** The project this activity is a task of (schema 4). Deleting the project deletes its tasks. */
+    @ColumnInfo(name = "project_id") val projectId: Long? = null,
+)
+
+/** Row of the `projects` table (schema 4). Dates are epoch days, [color] a stable code like activities use. */
+@Entity(tableName = "projects")
+internal data class ProjectEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val color: String,
+    @ColumnInfo(name = "start_epoch_day") val startEpochDay: Long,
+    @ColumnInfo(name = "end_epoch_day") val endEpochDay: Long,
 )
 
 /** Row of the `activity_reminders` table: one reminder offset of one activity. */
