@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** **v0.1.0**, the complete offline MVP. You can plan recurring activities, follow them in a day or week agenda, and get reminders that survive reboots, clock changes and denied exact alarms. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+> **Status:** **v0.2.0**. You can plan recurring activities in colors, follow your day on a 24-hour timeline or your week as a list, and get reminders that survive reboots, clock changes and denied exact alarms. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ---
 
@@ -37,13 +37,13 @@ It works without an account, a backend or a network connection. Your data stays 
 | **Timeboxes, not to-do lists** | Each activity owns a concrete time block, so your day is a schedule rather than a backlog. |
 | **Alerts you can trust** | Notifications fire on time, survive reboots, time-zone and clock changes, and degrade gracefully when the system restricts exact alarms. |
 | **Calm, minimal UI** | Material 3 and a few taps to create or adjust anything. No features the MVP does not need. |
-| **Private by design** | 100 % local storage. No accounts, analytics or third-party SDKs. |
+| **Private by design** | 100 % local storage. No accounts, analytics or third-party SDKs. The only network use is an optional daily check for new versions on GitHub. |
 
 ## Screenshots
 
-| Day timeline | Day timeline (dark) | Agenda (week, dark) | Activity editor | Activities (dark) |
-|---|---|---|---|---|
-| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week agenda in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> |
+| Day timeline | Day timeline (dark) | Agenda (week, dark) | Activity editor | Activities (dark) | Settings |
+|---|---|---|---|---|---|
+| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week agenda in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
 
 The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
 composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
@@ -142,9 +142,16 @@ flowchart TD
    free column. It is unit-tested apart from Compose, which only turns minutes into dp. Activity colors are stored as
    stable codes (schema v3, auto-migrated with `teal` as the default) and mapped to light and dark tones whose text
    contrast is checked by a test to be at least 7:1.
-9. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+9. **Self-updates from GitHub Releases, verified before install.** Without Google Play, the app updates itself:
+   `CheckForUpdate` asks the GitHub API for the latest release at most once a day (and only while the user allows
+   it), and remembers the result so the offer survives offline. The APK is downloaded over HTTPS into the cache and
+   checked against the size and SHA-256 GitHub publishes. Before the system sees it, it must be this package, a
+   higher version code, and signed with the installed app's key. It is installed through a `PackageInstaller`
+   session, and Android asks the user to confirm. Debug builds (different package and key) never update
+   themselves.
+10. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-10. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+11. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -154,8 +161,10 @@ flowchart TD
 | `POST_NOTIFICATIONS` (API 33+) | Show timebox reminders | In context, when you add a reminder to an activity. If denied, the agenda explains how to turn it back on |
 | `SCHEDULE_EXACT_ALARM` (API 31+) | Fire reminders at the exact minute | Explained in the agenda, then granted in system settings. Reminders fall back to inexact alarms while it is denied |
 | `RECEIVE_BOOT_COMPLETED` | Restore reminders after a reboot | Install-time, no prompt |
+| `INTERNET` | Look for and download new versions on GitHub, nothing else | Install-time, no prompt. The daily check can be turned off in Settings |
+| `REQUEST_INSTALL_PACKAGES` | Install a downloaded update | The first update leads to "Install unknown apps" in system settings; Android asks to confirm every install |
 
-There is no `INTERNET` permission, no analytics and no third-party SDK. Data is included only in the user's own Android
+There are no analytics and no third-party SDKs; activities never leave the device. Data is included only in the user's own Android
 backup and device-to-device transfer (see [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)).
 Read the full [privacy policy](PRIVACY.md). The Play Console answers (data safety, permissions, listing) are in
 [`docs/play-store.md`](docs/play-store.md).
@@ -286,6 +295,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ✅ Done |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ✅ Done |
 | **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line → **v0.2.0** | ✅ Done |
+| **In-app updates** | Check GitHub Releases once a day, download, verify and install from inside the app; settings screen | 🚧 In progress |
 | **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day | Planned |
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | Planned |
 

@@ -26,7 +26,7 @@ Notes for publishing Cadence on Google Play. Nothing here is automated; it is a 
 | Question | Answer |
 |---|---|
 | Does the app collect or share any user data? | **No** |
-| Is all data encrypted in transit? | Not applicable (no network access) |
+| Is all data encrypted in transit? | Yes. The only network use is the update check and download, over HTTPS |
 | Can users request that data be deleted? | Yes: all data is local, and uninstalling or clearing app storage deletes it |
 
 **Privacy policy URL:** `https://github.com/Exedrak/cadence-android/blob/main/PRIVACY.md`
@@ -36,7 +36,10 @@ Notes for publishing Cadence on Google Play. Nothing here is automated; it is a 
 - `SCHEDULE_EXACT_ALARM` is allowed for apps whose core function needs precise alarms, such as calendar reminders.
   The app works without it and falls back to inexact alarms. It does **not** declare `USE_EXACT_ALARM` or
   `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, which Play restricts.
-- No foreground service types, no background location, no `INTERNET`.
+- No foreground service types and no background location.
+- **Before a Play release, remove the self-updater.** Play doesn't allow apps to update themselves outside Play, and
+  restricts `REQUEST_INSTALL_PACKAGES`. A Play build would need a flavor without `:core:update`, and would use the
+  Play In-App Updates API instead.
 
 ## Content rating and audience
 
