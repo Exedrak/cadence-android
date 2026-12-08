@@ -17,6 +17,9 @@ public data class Schedule(
         require(endDate == null || !endDate.isBefore(startDate)) {
             "End date ($endDate) must not be before start date ($startDate)"
         }
+        require(rule != RecurrenceRule.Once || endDate == null || endDate == startDate) {
+            "A one-off schedule happens only on its start date"
+        }
     }
 
     /** True when the activity happens on [date]. */
@@ -27,6 +30,7 @@ public data class Schedule(
         val from = maxOf(date, startDate)
         val candidate =
             when (rule) {
+                RecurrenceRule.Once -> if (from == startDate) from else return null
                 RecurrenceRule.Daily -> from
                 is RecurrenceRule.Weekly -> nextMatchingWeekday(from, rule)
                 is RecurrenceRule.EveryNDays -> nextIntervalDate(from, rule)

@@ -4,6 +4,9 @@ import java.time.DayOfWeek
 
 /** How often an activity repeats. Rules are anchored to a [Schedule]'s start date. */
 public sealed interface RecurrenceRule {
+    /** Only on the schedule's start date: a one-off task, such as a step of a project. */
+    public data object Once : RecurrenceRule
+
     /** Every day. */
     public data object Daily : RecurrenceRule
 
