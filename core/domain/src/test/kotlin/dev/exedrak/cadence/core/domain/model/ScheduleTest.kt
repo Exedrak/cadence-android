@@ -139,4 +139,23 @@ class ScheduleTest {
             assertThat(schedule.datesBetween(monday.plusDays(1), monday).toList()).isEmpty()
         }
     }
+
+    @Nested
+    inner class OnceRule {
+        private val schedule = Schedule(RecurrenceRule.Once, startDate = LocalDate.of(2026, 12, 9))
+
+        @Test
+        fun `occurs only on its start date`() {
+            assertThat(schedule.datesBetween(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)).toList())
+                .containsExactly(LocalDate.of(2026, 12, 9))
+            assertThat(schedule.nextDateOnOrAfter(LocalDate.of(2026, 12, 10))).isNull()
+        }
+
+        @Test
+        fun `rejects an end date after its only day`() {
+            assertThrows<IllegalArgumentException> {
+                Schedule(RecurrenceRule.Once, LocalDate.of(2026, 12, 9), LocalDate.of(2026, 12, 10))
+            }
+        }
+    }
 }

@@ -17,10 +17,15 @@ public data class Activity(
     val timeBox: TimeBox,
     val reminders: Set<ReminderOffset> = emptySet(),
     val color: ActivityColor = ActivityColor.DEFAULT,
+    /** The project this activity is a task of, or `null` for a standalone activity. */
+    val projectId: ProjectId? = null,
 ) {
     init {
         requireValidTitle(title)
     }
+
+    /** True for a one-off task: it happens once, on its start date. */
+    val isOneOff: Boolean get() = schedule.rule == RecurrenceRule.Once
 
     public companion object {
         public const val MAX_TITLE_LENGTH: Int = 80
@@ -34,6 +39,7 @@ public data class ActivityDraft(
     val timeBox: TimeBox,
     val reminders: Set<ReminderOffset> = emptySet(),
     val color: ActivityColor = ActivityColor.DEFAULT,
+    val projectId: ProjectId? = null,
 ) {
     init {
         requireValidTitle(title)
@@ -41,7 +47,15 @@ public data class ActivityDraft(
 
     /** The saved activity this draft becomes once the repository assigns [id]. */
     public fun withId(id: ActivityId): Activity =
-        Activity(id = id, title = title, schedule = schedule, timeBox = timeBox, reminders = reminders, color = color)
+        Activity(
+            id = id,
+            title = title,
+            schedule = schedule,
+            timeBox = timeBox,
+            reminders = reminders,
+            color = color,
+            projectId = projectId,
+        )
 }
 
 private fun requireValidTitle(title: String) {
