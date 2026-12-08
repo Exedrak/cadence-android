@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
@@ -41,7 +43,7 @@ internal fun SectionHeader(
         text = text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = modifier,
+        modifier = modifier.semantics { heading() },
     )
 }
 

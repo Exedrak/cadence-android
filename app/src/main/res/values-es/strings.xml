@@ -98,4 +98,8 @@
     <string name="reminders_action_allow">Permitir</string>
     <string name="reminders_action_settings">Abrir ajustes</string>
     <string name="reminders_action_not_now">Ahora no</string>
+
+    <!-- Accesibilidad -->
+    <string name="a11y_time_range">de %1$s a %2$s</string>
+    <string name="a11y_show_options">mostrar opciones</string>
 </resources>
