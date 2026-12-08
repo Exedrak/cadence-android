@@ -285,7 +285,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ✅ Done |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ✅ Done |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ✅ Done |
-| **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line | 🚧 In progress |
+| **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line → **v0.2.0** | ✅ Done |
 | **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day | Planned |
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | Planned |
 
