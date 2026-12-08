@@ -1,0 +1,176 @@
+package dev.exedrak.cadence.screenshots
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import com.github.takahirom.roborazzi.captureRoboImage
+import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
+import dev.exedrak.cadence.core.domain.agenda.buildAgenda
+import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityId
+import dev.exedrak.cadence.core.domain.model.OccurrenceKey
+import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.RecurrenceRule
+import dev.exedrak.cadence.core.domain.model.ReminderOffset
+import dev.exedrak.cadence.core.domain.model.Schedule
+import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.feature.activities.ActivitiesScreen
+import dev.exedrak.cadence.feature.activities.ActivitiesUiState
+import dev.exedrak.cadence.feature.agenda.AgendaDay
+import dev.exedrak.cadence.feature.agenda.AgendaMode
+import dev.exedrak.cadence.feature.agenda.AgendaScreen
+import dev.exedrak.cadence.feature.agenda.AgendaSelection
+import dev.exedrak.cadence.feature.agenda.AgendaUiState
+import dev.exedrak.cadence.feature.editor.ActivityEditorScreen
+import dev.exedrak.cadence.feature.editor.ActivityForm
+import dev.exedrak.cadence.feature.editor.EditorUiState
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.DayOfWeek
+import java.time.Duration
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
+
+/**
+ * Renders the README screenshots on the JVM. Run `.\gradlew.bat :app:recordRoborazziDebug` to refresh them.
+ *
+ * Skipped in normal test runs: the images are documentation, not assertions, and font rendering differs between
+ * operating systems, so they are not compared in CI.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "en-w411dp-h891dp-xxhdpi")
+class ReadmeScreenshots {
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    @Before
+    fun onlyWhenRecording() {
+        assumeTrue(System.getProperty("roborazzi.test.record") == "true")
+    }
+
+    @Test
+    fun agendaDay() = capture("agenda_day", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}) }
+
+    /** Largest system font size: nothing should be cut off or overlap. */
+    @Test
+    @Config(fontScale = 2f)
+    fun agendaDayLargeFont() =
+        capture("agenda_day_large_font", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}) }
+
+    @Test
+    fun agendaWeek() = capture("agenda_week", darkTheme = true) { AgendaScreen(weekState(), {}, {}, {}) }
+
+    @Test
+    fun editor() =
+        capture("editor", darkTheme = false) {
+            ActivityEditorScreen(EditorUiState(form = ActivityForm.from(planning), isNew = false), {}, {})
+        }
+
+    @Test
+    fun activities() =
+        capture("activities", darkTheme = true) {
+            ActivitiesScreen(ActivitiesUiState.Loaded(activities.sortedBy { it.title }), {}, {})
+        }
+
+    private fun capture(
+        name: String,
+        darkTheme: Boolean,
+        content: @Composable () -> Unit,
+    ) {
+        composeRule.setContent { CadenceTheme(darkTheme = darkTheme, dynamicColor = false, content = content) }
+        // Tests run from the module folder; the images live in the repository's docs folder.
+        composeRule.onRoot().captureRoboImage("../docs/screenshots/$name.png")
+    }
+
+    private fun dayState(): AgendaUiState {
+        val statuses = mapOf(OccurrenceKey(workout.id, today) to OccurrenceStatus.DONE)
+        val entries = buildAgenda(activities, statuses, today, today, zone)
+        return AgendaUiState(
+            selection = AgendaSelection(AgendaMode.DAY, today),
+            today = today,
+            days = listOf(AgendaDay(today, entries)),
+            isLoading = false,
+        )
+    }
+
+    private fun weekState(): AgendaUiState {
+        val selection = AgendaSelection(AgendaMode.WEEK, today)
+        val weekFields = WeekFields.of(Locale.US)
+        val first = selection.firstDay(weekFields)
+        val days =
+            (0L until 7L).map { offset ->
+                val date = first.plusDays(offset)
+                val statuses =
+                    if (date.isBefore(today)) {
+                        activities.associate { OccurrenceKey(it.id, date) to OccurrenceStatus.DONE }
+                    } else {
+                        emptyMap()
+                    }
+                AgendaDay(date, buildAgenda(activities, statuses, date, date, zone))
+            }
+        return AgendaUiState(selection = selection, today = today, days = days, isLoading = false)
+    }
+
+    private companion object {
+        val today: LocalDate = LocalDate.of(2026, 12, 9)
+        val zone: ZoneId = ZoneId.of("America/Bogota")
+        val weekdays =
+            setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
+
+        fun activity(
+            id: Long,
+            title: String,
+            rule: RecurrenceRule,
+            start: LocalTime,
+            minutes: Long,
+            reminders: Set<ReminderOffset> = emptySet(),
+        ) = Activity(
+            ActivityId(id),
+            title,
+            Schedule(rule, today.minusDays(30)),
+            TimeBox(start, Duration.ofMinutes(minutes)),
+            reminders,
+        )
+
+        val workout =
+            activity(
+                1,
+                "Morning workout",
+                RecurrenceRule.Daily,
+                LocalTime.of(6, 30),
+                45,
+                setOf(ReminderOffset.AT_START),
+            )
+        val planning =
+            activity(
+                2,
+                "Deep work",
+                RecurrenceRule.Weekly(weekdays),
+                LocalTime.of(9, 0),
+                120,
+                setOf(ReminderOffset.minutesBefore(10), ReminderOffset.AT_START),
+            )
+        val standup = activity(3, "Team stand-up", RecurrenceRule.Weekly(weekdays), LocalTime.of(10, 30), 15)
+        val review = activity(4, "Code review", RecurrenceRule.EveryNDays(2), LocalTime.of(10, 45), 30)
+        val reading =
+            activity(
+                5,
+                "Reading",
+                RecurrenceRule.Daily,
+                LocalTime.of(21, 0),
+                30,
+                setOf(ReminderOffset.minutesBefore(5)),
+            )
+        val activities = listOf(workout, planning, standup, review, reading)
+    }
+}
