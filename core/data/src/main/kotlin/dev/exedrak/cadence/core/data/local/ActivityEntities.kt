@@ -11,7 +11,7 @@ import androidx.room.Relation
  * Row of the `activities` table.
  *
  * Dates are stored as epoch days, times as seconds of day and durations as seconds: compact, sortable and lossless.
- * [ruleType] holds a stable code (see `RuleTypeCodes`) rather than an enum name, so code renames never break data.
+ * [ruleType] and [color] hold stable codes rather than enum names, so code renames never break data.
  */
 @Entity(tableName = "activities")
 internal data class ActivityEntity(
@@ -26,6 +26,8 @@ internal data class ActivityEntity(
     @ColumnInfo(name = "end_epoch_day") val endEpochDay: Long?,
     @ColumnInfo(name = "start_second_of_day") val startSecondOfDay: Int,
     @ColumnInfo(name = "duration_seconds") val durationSeconds: Long,
+    /** A stable code (see `ColorCodes`). The default fills rows created before schema 3. */
+    @ColumnInfo(name = "color", defaultValue = "'teal'") val color: String = "teal",
 )
 
 /** Row of the `activity_reminders` table: one reminder offset of one activity. */

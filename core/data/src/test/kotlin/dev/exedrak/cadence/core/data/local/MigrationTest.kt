@@ -51,6 +51,27 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun `migrating from 2 to 3 gives existing activities the default color`() {
+        helper.createDatabase(2).use { v2 ->
+            v2.execSQL(
+                """
+                INSERT INTO activities (id, title, rule_type, weekdays_mask, interval_days, start_epoch_day,
+                    end_epoch_day, start_second_of_day, duration_seconds)
+                VALUES (1, 'Workout', 'daily', 0, NULL, 20429, NULL, 25200, 2700)
+                """.trimIndent(),
+            )
+        }
+
+        helper.runMigrationsAndValidate(3).use { v3 ->
+            v3.prepare("SELECT title, color FROM activities WHERE id = 1").use {
+                assertThat(it.step()).isTrue()
+                assertThat(it.getText(0)).isEqualTo("Workout")
+                assertThat(it.getText(1)).isEqualTo("teal")
+            }
+        }
+    }
+
     private companion object {
         const val DB_NAME = "migration-test.db"
     }
