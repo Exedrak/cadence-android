@@ -5,6 +5,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+Installs over 0.2.0 and keeps your activities. Install this one by hand; later versions update from inside the app.
+
 ### Added
 
 - Cadence finds and installs its own updates. Once a day, when you open it, it asks GitHub for a new version and
@@ -15,7 +19,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- The app now uses the network, only for update checks and downloads. The [privacy policy](PRIVACY.md) explains
+- The app now uses the network, only for update checks and downloads. The [privacy policy](https://github.com/Exedrak/cadence-android/blob/main/PRIVACY.md) explains
   what is sent (nothing about you or your activities).
 
 ## [0.2.0] - 2026-12-08
@@ -63,7 +67,8 @@ First release: a complete offline MVP.
 - English and Spanish, with per-app language selection on Android 13+.
 - Material 3 with dynamic color, and a full teal palette for light and dark themes.
 
-[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Exedrak/cadence-android/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/Exedrak/cadence-android/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/Exedrak/cadence-android/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Exedrak/cadence-android/releases/tag/v0.1.0
