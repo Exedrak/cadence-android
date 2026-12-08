@@ -1,6 +1,8 @@
 package dev.exedrak.cadence.feature.editor
 
 import android.text.format.DateFormat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +13,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
@@ -43,10 +49,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.PreviewLightDark
@@ -57,7 +67,10 @@ import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
+import dev.exedrak.cadence.ui.color.blockColors
+import dev.exedrak.cadence.ui.color.nameRes
 import dev.exedrak.cadence.ui.format.currentLocale
 import dev.exedrak.cadence.ui.format.durationText
 import dev.exedrak.cadence.ui.format.intervalText
@@ -174,6 +187,7 @@ private fun EditorForm(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         TitleField(state.form.title, state.errors, onEvent)
+        ColorSection(state.form.color, onEvent)
         RepeatSection(state.form, state.errors, onEvent)
         TimeBlockSection(state.form, onEvent)
         DatesSection(state.form, state.errors, onEvent)
@@ -410,6 +424,74 @@ private fun RemindersSection(
                     selected = minutes in form.reminderMinutes,
                     onClick = { onEvent(EditorEvent.ReminderToggled(minutes)) },
                     label = { Text(reminderText(minutes)) },
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColorSection(
+    selected: ActivityColor,
+    onEvent: (EditorEvent) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.section_color))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.selectableGroup(),
+        ) {
+            ActivityColor.entries.forEach { color ->
+                ColorSwatch(
+                    color = color,
+                    selected = color == selected,
+                    onSelect = { onEvent(EditorEvent.ColorSelected(color)) },
+                )
+            }
+        }
+    }
+}
+
+/** A 48 dp touch target with a filled circle; the selected one shows a check mark. */
+@Composable
+private fun ColorSwatch(
+    color: ActivityColor,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val colors = color.blockColors()
+    val name = stringResource(color.nameRes())
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .size(48.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .semantics { contentDescription = name },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+                    .then(
+                        if (selected) {
+                            Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            if (selected) {
+                Icon(
+                    painterResource(CadenceIcons.Check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }

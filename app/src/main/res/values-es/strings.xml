@@ -102,4 +102,17 @@
     <!-- Accesibilidad -->
     <string name="a11y_time_range">de %1$s a %2$s</string>
     <string name="a11y_show_options">mostrar opciones</string>
+
+    <!-- Colores de actividad -->
+    <string name="section_color">Color</string>
+    <string name="color_teal">Verde azulado</string>
+    <string name="color_blue">Azul</string>
+    <string name="color_indigo">Índigo</string>
+    <string name="color_purple">Morado</string>
+    <string name="color_pink">Rosa</string>
+    <string name="color_red">Rojo</string>
+    <string name="color_orange">Naranja</string>
+    <string name="color_amber">Ámbar</string>
+    <string name="color_green">Verde</string>
+    <string name="color_graphite">Grafito</string>
 </resources>

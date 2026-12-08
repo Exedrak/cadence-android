@@ -1,6 +1,7 @@
 package dev.exedrak.cadence.feature.editor
 
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
@@ -44,6 +45,7 @@ data class ActivityForm(
     val startTime: LocalTime = DEFAULT_START_TIME,
     val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val reminderMinutes: Set<Int> = setOf(0),
+    val color: ActivityColor = ActivityColor.DEFAULT,
 ) {
     fun withIntervalDays(days: Int): ActivityForm =
         copy(intervalDays = days.coerceIn(MIN_INTERVAL_DAYS, RecurrenceRule.EveryNDays.MAX_INTERVAL))
@@ -82,6 +84,7 @@ data class ActivityForm(
             schedule = Schedule(rule = toRule(), startDate = startDate, endDate = endDate),
             timeBox = TimeBox(start = startTime, duration = Duration.ofMinutes(durationMinutes.toLong())),
             reminders = reminderMinutes.mapTo(mutableSetOf()) { ReminderOffset.minutesBefore(it.toLong()) },
+            color = color,
         )
 
     private fun toRule(): RecurrenceRule =
@@ -103,8 +106,11 @@ data class ActivityForm(
         /** Reminder offsets offered in the editor, in minutes before the start. */
         val REMINDER_CHOICES: List<Int> = listOf(0, 5, 10, 15, 30, 60)
 
-        /** A blank form for a new activity starting [today]. */
-        fun new(today: LocalDate): ActivityForm = ActivityForm(startDate = today)
+        /** A blank form for a new activity starting [today], drawn in [color]. */
+        fun new(
+            today: LocalDate,
+            color: ActivityColor = ActivityColor.DEFAULT,
+        ): ActivityForm = ActivityForm(startDate = today, color = color)
 
         /** A form pre-filled with an existing [activity]. */
         fun from(activity: Activity): ActivityForm {
@@ -127,6 +133,7 @@ data class ActivityForm(
                         .toMinutes()
                         .toInt(),
                 reminderMinutes = activity.reminders.mapTo(mutableSetOf()) { it.beforeStart.toMinutes().toInt() },
+                color = activity.color,
             )
         }
     }

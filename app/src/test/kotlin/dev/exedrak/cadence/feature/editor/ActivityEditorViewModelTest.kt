@@ -2,6 +2,7 @@ package dev.exedrak.cadence.feature.editor
 
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
@@ -37,6 +38,32 @@ class ActivityEditorViewModelTest {
         assertThat(state.isLoading).isFalse()
         assertThat(state.form.startDate).isEqualTo(today)
     }
+
+    @Test
+    fun `a new activity suggests the least used color, and the chosen one is saved`() =
+        runTest {
+            repository.create(draft("Read").copy(color = ActivityColor.TEAL))
+            val viewModel = newEditor()
+
+            assertThat(viewModel.uiState.value.form.color).isEqualTo(ActivityColor.BLUE)
+
+            viewModel.onEvent(EditorEvent.TitleChanged("Workout"))
+            viewModel.onEvent(EditorEvent.ColorSelected(ActivityColor.AMBER))
+            viewModel.onEvent(EditorEvent.Save)
+
+            assertThat(repository.stored.last().color).isEqualTo(ActivityColor.AMBER)
+        }
+
+    @Test
+    fun `an existing activity keeps its own color`() =
+        runTest {
+            val id = repository.create(draft("Read").copy(color = ActivityColor.PINK)).id
+
+            assertThat(
+                editorFor(id)
+                    .uiState.value.form.color,
+            ).isEqualTo(ActivityColor.PINK)
+        }
 
     @Test
     fun `errors stay hidden until the first save attempt, then track every edit`() {
