@@ -15,6 +15,8 @@ import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.core.domain.update.AppVersion
+import dev.exedrak.cadence.core.domain.update.AvailableUpdate
 import dev.exedrak.cadence.feature.activities.ActivitiesScreen
 import dev.exedrak.cadence.feature.activities.ActivitiesUiState
 import dev.exedrak.cadence.feature.agenda.AgendaDay
@@ -25,6 +27,8 @@ import dev.exedrak.cadence.feature.agenda.AgendaUiState
 import dev.exedrak.cadence.feature.editor.ActivityEditorScreen
 import dev.exedrak.cadence.feature.editor.ActivityForm
 import dev.exedrak.cadence.feature.editor.EditorUiState
+import dev.exedrak.cadence.feature.settings.SettingsScreen
+import dev.exedrak.cadence.feature.update.UpdateUiState
 import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
@@ -88,6 +92,16 @@ class ReadmeScreenshots {
             ActivitiesScreen(ActivitiesUiState.Loaded(activities.sortedBy { it.title }), {}, {})
         }
 
+    @Test
+    fun settings() =
+        capture("settings", darkTheme = false) {
+            SettingsScreen(
+                UpdateUiState(supported = true, installedVersion = "0.3.0", available = settingsUpdate),
+                {},
+                {},
+            )
+        }
+
     private fun capture(
         name: String,
         darkTheme: Boolean,
@@ -131,6 +145,14 @@ class ReadmeScreenshots {
         val today: LocalDate = LocalDate.of(2026, 12, 9)
         val zone: ZoneId = ZoneId.of("America/Bogota")
         val now: LocalDateTime = today.atTime(9, 40)
+        val settingsUpdate =
+            AvailableUpdate(
+                version = AppVersion(0, 4, 0),
+                downloadUrl = "https://github.com/Exedrak/cadence-android/releases/download/v0.4.0/app-release.apk",
+                sizeBytes = 2_300_000,
+                sha256 = null,
+                notes = "### Added\n\n- Week timeline in seven columns.\n- Month view that opens a day.",
+            )
         val weekdays =
             setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
 

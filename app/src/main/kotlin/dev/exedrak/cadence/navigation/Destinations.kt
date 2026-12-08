@@ -10,6 +10,10 @@ data object AgendaDestination
 @Serializable
 data object ActivitiesDestination
 
+/** App settings, opened from the activities list. */
+@Serializable
+data object SettingsDestination
+
 /** Activity editor. A `null` [activityId] creates a new activity. */
 @Serializable
 data class ActivityEditorDestination(

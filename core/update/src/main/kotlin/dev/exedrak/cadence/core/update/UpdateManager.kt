@@ -197,6 +197,13 @@ public class UpdateManager
                 }
         }
 
+        /** Stops a download in progress. */
+        public fun cancel() {
+            if (state.value !is UpdateProgress.Downloading) return
+            work?.cancel()
+            state.value = UpdateProgress.Idle
+        }
+
         /** Call when the app comes back to the foreground: picks up an install waiting for the permission. */
         public fun onReturnToApp() {
             val waiting = state.value as? UpdateProgress.NeedsPermission ?: return
@@ -208,7 +215,10 @@ public class UpdateManager
             state.update { if (it is UpdateProgress.Installing) it.copy(confirmation = null) else it }
         }
 
-        /** Clears a finished check or a failure once the user has seen it. */
+        /**
+         * Clears a finished check, a failure or a pending permission once the user has seen it. Also closes an install
+         * the system never answered; a later answer is then ignored.
+         */
         public fun acknowledge() {
             state.update {
                 when (it) {
@@ -216,6 +226,7 @@ public class UpdateManager
                     UpdateProgress.CheckFailed,
                     is UpdateProgress.Failed,
                     is UpdateProgress.NeedsPermission,
+                    is UpdateProgress.Installing,
                     -> UpdateProgress.Idle
 
                     else -> it

@@ -119,4 +119,40 @@
     <string name="color_amber">Amber</string>
     <string name="color_green">Green</string>
     <string name="color_graphite">Graphite</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="action_open_settings">Settings</string>
+    <string name="action_back">Back</string>
+    <string name="settings_section_updates">Updates</string>
+    <string name="settings_auto_check">Check for updates automatically</string>
+    <string name="settings_auto_check_body">Once a day, Cadence asks GitHub whether there is a new version. Nothing about you or your activities is sent.</string>
+    <string name="settings_installed_version">Installed version</string>
+    <string name="settings_check_now">Check now</string>
+    <string name="settings_checking">Checking…</string>
+    <string name="settings_up_to_date">You have the latest version.</string>
+    <string name="settings_check_failed">Couldn’t check. Make sure you’re online and try again.</string>
+    <string name="settings_updates_unsupported">This build can’t update itself. Install release builds from GitHub.</string>
+    <string name="settings_whats_new">What’s new</string>
+
+    <!-- Updates -->
+    <string name="update_available_title">Cadence %1$s is available</string>
+    <string name="update_available_body">Updating takes a moment. Your activities stay as they are.</string>
+    <string name="update_action_update">Update</string>
+    <string name="update_action_later">Later</string>
+    <string name="update_action_cancel">Cancel</string>
+    <string name="update_action_close">Close</string>
+    <string name="update_action_retry">Try again</string>
+    <string name="update_action_allow">Allow</string>
+    <string name="update_action_not_now">Not now</string>
+    <string name="update_progress_title">Updating to %1$s</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_confirm">Confirm the update in the window Android shows. Cadence restarts when it’s done.</string>
+    <string name="update_permission_title">Allow updates</string>
+    <string name="update_permission_body">To install updates, Android needs you to allow Cadence to install apps. You only do this once.</string>
+    <string name="update_failed_title">Couldn’t update</string>
+    <string name="update_failed_download">The download stopped. Make sure you’re online and try again.</string>
+    <string name="update_failed_corrupt">The downloaded file was damaged, so it wasn’t installed. Try again.</string>
+    <string name="update_failed_not_trusted">The downloaded file isn’t a valid Cadence update, so it wasn’t installed.</string>
+    <string name="update_failed_install">Android couldn’t install the update. Try again later.</string>
 </resources>

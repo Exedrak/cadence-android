@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -48,6 +49,7 @@ import java.time.LocalTime
 fun ActivitiesRoute(
     onCreateActivity: () -> Unit,
     onOpenActivity: (ActivityId) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ActivitiesViewModel = hiltViewModel(),
 ) {
@@ -56,6 +58,7 @@ fun ActivitiesRoute(
         state = state,
         onCreateActivity = onCreateActivity,
         onOpenActivity = onOpenActivity,
+        onOpenSettings = onOpenSettings,
         modifier = modifier,
     )
 }
@@ -67,10 +70,23 @@ fun ActivitiesScreen(
     onCreateActivity: () -> Unit,
     onOpenActivity: (ActivityId) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenSettings: () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
-        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.app_name)) }) },
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = { Text(stringResource(R.string.app_name)) },
+                actions = {
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(
+                            painterResource(CadenceIcons.Settings),
+                            contentDescription = stringResource(R.string.action_open_settings),
+                        )
+                    }
+                },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onCreateActivity,
