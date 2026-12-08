@@ -5,6 +5,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-08
+
+First signed build, which can be installed directly from GitHub Releases.
+
+### Changed
+
+- The release APK and App Bundle are now signed in CI with the upload key from repository secrets.
+
+### Fixed
+
+- Release notes no longer end with the changelog's link definitions.
+
 ## [0.1.0] - 2026-12-08
 
 First release: a complete offline MVP.
@@ -24,5 +36,6 @@ First release: a complete offline MVP.
 - English and Spanish, with per-app language selection on Android 13+.
 - Material 3 with dynamic color, and a full teal palette for light and dark themes.
 
-[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/Exedrak/cadence-android/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/Exedrak/cadence-android/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/Exedrak/cadence-android/releases/tag/v0.1.0
