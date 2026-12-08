@@ -50,6 +50,13 @@ class AgendaScreenTest {
     }
 
     @Test
+    fun `screen readers hear the time range as one phrase`() {
+        show(listOf(deepWork))
+
+        composeRule.onNodeWithContentDescription("9:00 AM to 11:00 AM").assertExists()
+    }
+
+    @Test
     fun `checking an entry marks it as done`() {
         show(listOf(deepWork))
 

@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -38,13 +38,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,6 +72,7 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun AgendaRoute(
@@ -290,6 +295,7 @@ private fun AgendaEntryRow(
     val isSkipped = entry.status == OccurrenceStatus.SKIPPED
     val colors = MaterialTheme.colorScheme
     val doneLabel = stringResource(R.string.status_done)
+    val timeColumnWidth = rememberTimeColumnWidth(timeFormatter)
     val supporting =
         when {
             entry.status == OccurrenceStatus.DONE -> stringResource(R.string.status_done)
@@ -298,14 +304,24 @@ private fun AgendaEntryRow(
             else -> null
         }
 
+    val start = timeFormatter.format(interval.start)
+    val end = timeFormatter.format(interval.end)
+    val timeRangeDescription = stringResource(R.string.a11y_time_range, start, end)
+
     ListItem(
-        modifier = modifier.clickable(onClick = onClick),
+        modifier = modifier.clickable(onClickLabel = stringResource(R.string.a11y_show_options), onClick = onClick),
         leadingContent = {
-            Column(Modifier.widthIn(min = 56.dp), horizontalAlignment = Alignment.End) {
-                Text(timeFormatter.format(interval.start), style = MaterialTheme.typography.labelLarge)
+            // Read as "9:00 AM to 11:00 AM" instead of two unrelated times.
+            Column(
+                Modifier.width(timeColumnWidth).clearAndSetSemantics { contentDescription = timeRangeDescription },
+                horizontalAlignment = Alignment.End,
+            ) {
+                Text(start, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
                 Text(
-                    timeFormatter.format(interval.end),
+                    end,
                     style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    softWrap = false,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -401,5 +417,24 @@ private fun AgendaScreenPreview() {
             onCreateActivity = {},
             onEditActivity = {},
         )
+    }
+}
+
+/**
+ * A width that fits any start time in this format and font size, so titles line up whether a row starts at
+ * 9:00 AM or 10:30 AM.
+ */
+@Composable
+private fun rememberTimeColumnWidth(formatter: DateTimeFormatter): Dp {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelLarge
+    val density = LocalDensity.current
+    return remember(formatter, style, density) {
+        // Two-digit hours are the widest; "AM" and "PM" differ in width, so measure both halves of the day.
+        val widest =
+            listOf(LocalTime.of(10, 58), LocalTime.of(22, 58)).maxOf { time ->
+                measurer.measure(formatter.format(time), style).size.width
+            }
+        with(density) { widest.toDp() }
     }
 }

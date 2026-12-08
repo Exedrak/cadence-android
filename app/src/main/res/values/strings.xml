@@ -101,4 +101,9 @@
     <string name="reminders_action_allow">Allow</string>
     <string name="reminders_action_settings">Open settings</string>
     <string name="reminders_action_not_now">Not now</string>
+
+    <!-- Accessibility -->
+    <!-- %1$s: start time, %2$s: end time. -->
+    <string name="a11y_time_range">%1$s to %2$s</string>
+    <string name="a11y_show_options">show options</string>
 </resources>
