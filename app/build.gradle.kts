@@ -26,6 +26,20 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Release signing comes only from the environment (CI secrets or a local shell), never from the repository.
+    // Without it, release builds are produced unsigned: R8 still runs, so CI can check the release build.
+    val keystorePath = providers.environmentVariable("CADENCE_KEYSTORE_PATH").orNull
+    signingConfigs {
+        if (keystorePath != null) {
+            create("release") {
+                storeFile = file(keystorePath)
+                storePassword = providers.environmentVariable("CADENCE_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("CADENCE_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("CADENCE_KEY_PASSWORD").get()
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
@@ -34,6 +48,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
@@ -48,6 +63,11 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    androidResources {
+        // Lets users pick the app language in system settings (Android 13+), from the locales the app ships.
+        generateLocaleConfig = true
     }
 
     lint {
