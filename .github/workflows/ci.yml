@@ -52,6 +52,10 @@ jobs:
       - name: Assemble debug APK
         run: ./gradlew :app:assembleDebug
 
+      # Unsigned: proves the R8-minified release build still compiles and shrinks cleanly.
+      - name: Assemble release APK (R8)
+        run: ./gradlew :app:assembleRelease
+
       - name: Upload reports
         if: failure()
         uses: actions/upload-artifact@v7
