@@ -1,12 +1,12 @@
 package dev.exedrak.cadence.feature.agenda
 
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performCustomAccessibilityActionWithLabel
 import com.google.common.truth.Truth.assertThat
 import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
 import dev.exedrak.cadence.core.domain.agenda.buildAgenda
@@ -41,24 +41,41 @@ class AgendaScreenTest {
     private val sync = activity(2, "Team sync", LocalTime.of(10, 0), 30)
 
     @Test
-    fun `shows today's entries with their conflicts`() {
+    fun `the day timeline shows each block with its time and conflicts`() {
         show(listOf(deepWork, sync))
 
         composeRule.onNodeWithText("Today").assertIsDisplayed()
-        composeRule.onNodeWithText("Deep work").assertIsDisplayed()
-        composeRule.onAllNodesWithTextCount("Overlaps another block", expected = 2)
+        // Screen readers hear each block as one phrase: title, time range, then any warning.
+        composeRule
+            .onNodeWithContentDescription("Deep work, 9:00 AM to 11:00 AM, Overlaps another block")
+            .assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription("Team sync, 10:00 AM to 10:30 AM, Overlaps another block")
+            .assertIsDisplayed()
     }
 
     @Test
-    fun `screen readers hear the time range as one phrase`() {
+    fun `the timeline opens scrolled to the first block of the day`() {
+        show(listOf(activity(3, "Evening run", LocalTime.of(21, 0), 45)))
+
+        composeRule.onNodeWithContentDescription("Evening run", substring = true).assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun `a block can be marked done without opening it`() {
         show(listOf(deepWork))
 
-        composeRule.onNodeWithContentDescription("9:00 AM to 11:00 AM").assertExists()
+        composeRule
+            .onNodeWithContentDescription("Deep work", substring = true)
+            .performCustomAccessibilityActionWithLabel("Mark as done")
+
+        assertThat(events).containsExactly(AgendaEvent.StatusChanged(key(deepWork), OccurrenceStatus.DONE))
     }
 
     @Test
-    fun `checking an entry marks it as done`() {
-        show(listOf(deepWork))
+    fun `the week list checks an entry as done`() {
+        show(listOf(deepWork), mode = AgendaMode.WEEK)
 
         composeRule.onNodeWithContentDescription("Done: Deep work").performClick()
 
@@ -68,12 +85,13 @@ class AgendaScreenTest {
     @Test
     fun `the actions sheet can skip this occurrence or open the editor`() {
         show(listOf(deepWork))
+        val block = composeRule.onNodeWithContentDescription("Deep work", substring = true)
 
-        composeRule.onNodeWithText("Deep work").performClick()
+        block.performClick()
         composeRule.onNodeWithText("Skip this time").performClick()
         assertThat(events).containsExactly(AgendaEvent.StatusChanged(key(deepWork), OccurrenceStatus.SKIPPED))
 
-        composeRule.onNodeWithText("Deep work").performClick()
+        block.performClick()
         composeRule.onNodeWithText("Edit activity").performClick()
         assertThat(edited).containsExactly(deepWork.id)
     }
@@ -85,11 +103,14 @@ class AgendaScreenTest {
         composeRule.onNodeWithText("Nothing planned.").assertIsDisplayed()
     }
 
-    private fun show(activities: List<Activity>) {
+    private fun show(
+        activities: List<Activity>,
+        mode: AgendaMode = AgendaMode.DAY,
+    ) {
         val entries = buildAgenda(activities, emptyMap(), today, today, ZoneId.of("America/Bogota"))
         val state =
             AgendaUiState(
-                selection = AgendaSelection(AgendaMode.DAY, today),
+                selection = AgendaSelection(mode, today),
                 today = today,
                 days = listOf(AgendaDay(today, entries)),
                 isLoading = false,
@@ -104,13 +125,6 @@ class AgendaScreenTest {
                 )
             }
         }
-    }
-
-    private fun ComposeContentTestRule.onAllNodesWithTextCount(
-        text: String,
-        expected: Int,
-    ) {
-        assertThat(onAllNodes(hasText(text)).fetchSemanticsNodes()).hasSize(expected)
     }
 
     private fun key(activity: Activity) = OccurrenceKey(activity.id, today)
