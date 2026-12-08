@@ -41,9 +41,9 @@ It works without an account, a backend or a network connection. Your data stays 
 
 ## Screenshots
 
-| Agenda (day) | Agenda (week, dark) | Activity editor | Activities (dark) |
-|---|---|---|---|
-| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day agenda with a completed block and overlapping blocks"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week agenda in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity with reminders"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> |
+| Day timeline | Day timeline (dark) | Agenda (week, dark) | Activity editor | Activities (dark) |
+|---|---|---|---|---|
+| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week agenda in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> |
 
 The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
 composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
@@ -137,9 +137,14 @@ flowchart TD
    keyed by activity and date (schema v2). *Pending* is the absence of a row, so the table stays small and deleting an
    activity cascades. Skipped occurrences do not count as overlaps. The v1→v2 auto-migration is covered by a
    `MigrationTestHelper` test against the committed schemas.
-8. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+8. **The timeline layout is a pure function.** `layoutDay` clips each block to the day in wall-clock minutes and
+   assigns columns: overlapping blocks form a group that shares one column count, and each block takes the leftmost
+   free column. It is unit-tested apart from Compose, which only turns minutes into dp. Activity colors are stored as
+   stable codes (schema v3, auto-migrated with `teal` as the default) and mapped to light and dark tones whose text
+   contrast is checked by a test to be at least 7:1.
+9. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-9. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+10. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -235,7 +240,9 @@ To auto-format the code locally, run `.\gradlew.bat ktlintFormat`.
 
 Accessibility is checked by tests and screenshots:
 - Every icon button has a label, and checkboxes name the activity they complete.
-- Time ranges are announced as one phrase.
+- Each timeline block is announced as one phrase (title, time range, status) and offers "Mark as done" as an
+  accessibility action; color swatches are radio buttons named after their color.
+- Block text keeps at least 7:1 contrast on every activity color, in both themes.
 - Day and section titles are headings.
 - The agenda is rendered at 2x font size (see [`agenda_day_large_font.png`](docs/screenshots/agenda_day_large_font.png)).
 
@@ -278,6 +285,9 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ✅ Done |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ✅ Done |
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ✅ Done |
+| **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line | 🚧 In progress |
+| **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day | Planned |
+| **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | Planned |
 
 Planned after the MVP: home-screen widget, streaks and stats, local export and import.
 

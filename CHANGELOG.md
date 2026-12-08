@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Each activity has a color, picked in the editor; new activities start with the least used one.
+- The day view is a 24-hour timeline: blocks sit at their time in their color, overlapping blocks share the width,
+  and a line marks the current time. It opens scrolled to now or to the first block.
+
+### Changed
+
+- Database schema v3 (adds the activity color; existing activities become teal).
+
 ## [0.1.1] - 2026-12-08
 
 First signed build, which can be installed directly from GitHub Releases.
