@@ -5,6 +5,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Cadence finds and installs its own updates. Once a day, when you open it, it asks GitHub for a new version and
+  offers it in a banner. The update is downloaded, checked, and installed after you confirm. This is the last version
+  you need to install by hand.
+- A Settings screen, opened from the Activities tab: turn the daily check off, see the installed version, or check
+  now.
+
+### Changed
+
+- The app now uses the network, only for update checks and downloads. The [privacy policy](PRIVACY.md) explains
+  what is sent (nothing about you or your activities).
+
 ## [0.2.0] - 2026-12-08
 
 Installs over 0.1.1 and keeps your activities and their history.
