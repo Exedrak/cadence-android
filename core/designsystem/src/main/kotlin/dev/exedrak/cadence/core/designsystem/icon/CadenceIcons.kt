@@ -10,6 +10,8 @@ import dev.exedrak.cadence.core.designsystem.R
 object CadenceIcons {
     @DrawableRes val Add: Int = R.drawable.ic_add
 
+    @DrawableRes val Check: Int = R.drawable.ic_check
+
     @DrawableRes val ChevronLeft: Int = R.drawable.ic_chevron_left
 
     @DrawableRes val ChevronRight: Int = R.drawable.ic_chevron_right

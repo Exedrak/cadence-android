@@ -5,12 +5,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.exedrak.cadence.common.attempt
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.repository.ActivityRepository
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
@@ -55,6 +57,10 @@ sealed interface EditorEvent {
 
     data class ReminderToggled(
         val minutes: Int,
+    ) : EditorEvent
+
+    data class ColorSelected(
+        val color: ActivityColor,
     ) : EditorEvent
 
     data object Save : EditorEvent
@@ -102,24 +108,75 @@ class ActivityEditorViewModel
 
         private var hasTriedToSave = false
 
+        /** Set once the user picks a color, so the suggestion below never overrides their choice. */
+        private var colorChosen = false
+
         init {
-            activityId?.let(::load)
+            if (activityId == null) suggestColor() else load(activityId)
+        }
+
+        /** A new activity starts with the least-used color, so blocks are easy to tell apart in the calendar. */
+        private fun suggestColor() {
+            viewModelScope.launch {
+                val existing = attempt { repository.observeAll().first() }.getOrNull() ?: return@launch
+                if (!colorChosen) updateForm { copy(color = ActivityColor.suggestedFor(existing)) }
+            }
         }
 
         fun onEvent(event: EditorEvent) {
             when (event) {
-                is EditorEvent.TitleChanged -> updateForm { copy(title = event.title) }
-                is EditorEvent.RepeatChanged -> updateForm { withRepeat(event.kind) }
-                is EditorEvent.WeekdayToggled -> updateForm { withWeekdayToggled(event.day) }
-                is EditorEvent.IntervalChanged -> updateForm { withIntervalDays(event.days) }
-                is EditorEvent.StartTimeChanged -> updateForm { copy(startTime = event.time) }
-                is EditorEvent.DurationChanged -> updateForm { withDurationMinutes(event.minutes) }
-                is EditorEvent.StartDateChanged -> updateForm { copy(startDate = event.date) }
-                is EditorEvent.EndDateChanged -> updateForm { copy(endDate = event.date) }
-                is EditorEvent.ReminderToggled -> updateForm { withReminderToggled(event.minutes) }
-                EditorEvent.Save -> save()
-                EditorEvent.Delete -> delete()
-                EditorEvent.MessageShown -> _uiState.update { it.copy(message = null) }
+                is EditorEvent.TitleChanged -> {
+                    updateForm { copy(title = event.title) }
+                }
+
+                is EditorEvent.RepeatChanged -> {
+                    updateForm { withRepeat(event.kind) }
+                }
+
+                is EditorEvent.WeekdayToggled -> {
+                    updateForm { withWeekdayToggled(event.day) }
+                }
+
+                is EditorEvent.IntervalChanged -> {
+                    updateForm { withIntervalDays(event.days) }
+                }
+
+                is EditorEvent.StartTimeChanged -> {
+                    updateForm { copy(startTime = event.time) }
+                }
+
+                is EditorEvent.DurationChanged -> {
+                    updateForm { withDurationMinutes(event.minutes) }
+                }
+
+                is EditorEvent.StartDateChanged -> {
+                    updateForm { copy(startDate = event.date) }
+                }
+
+                is EditorEvent.EndDateChanged -> {
+                    updateForm { copy(endDate = event.date) }
+                }
+
+                is EditorEvent.ReminderToggled -> {
+                    updateForm { withReminderToggled(event.minutes) }
+                }
+
+                is EditorEvent.ColorSelected -> {
+                    colorChosen = true
+                    updateForm { copy(color = event.color) }
+                }
+
+                EditorEvent.Save -> {
+                    save()
+                }
+
+                EditorEvent.Delete -> {
+                    delete()
+                }
+
+                EditorEvent.MessageShown -> {
+                    _uiState.update { it.copy(message = null) }
+                }
             }
         }
 

@@ -106,4 +106,17 @@
     <!-- %1$s: start time, %2$s: end time. -->
     <string name="a11y_time_range">%1$s to %2$s</string>
     <string name="a11y_show_options">show options</string>
+
+    <!-- Activity colors -->
+    <string name="section_color">Color</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_red">Red</string>
+    <string name="color_orange">Orange</string>
+    <string name="color_amber">Amber</string>
+    <string name="color_green">Green</string>
+    <string name="color_graphite">Graphite</string>
 </resources>

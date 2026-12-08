@@ -1,12 +1,17 @@
 package dev.exedrak.cadence.feature.editor
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import com.google.common.truth.Truth.assertThat
 import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,11 +50,21 @@ class ActivityEditorScreenTest {
     fun `weekly repetition shows a chip per weekday`() {
         show(blankState.copy(form = blankState.form.withRepeat(RepeatKind.WEEKLY)))
 
-        composeRule.onNodeWithText("Mon").assertIsDisplayed()
-        composeRule.onNodeWithText("Sun").assertIsDisplayed()
-        composeRule.onNodeWithText("Wed").performClick()
+        composeRule.onNodeWithText("Mon").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Sun").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Wed").performScrollTo().performClick()
 
         assertThat(events).containsExactly(EditorEvent.WeekdayToggled(DayOfWeek.WEDNESDAY))
+    }
+
+    @Test
+    fun `the color picker marks the current color and reports a new choice`() {
+        show(blankState)
+
+        composeRule.onNodeWithContentDescription("Teal").assertIsSelected()
+        composeRule.onNodeWithContentDescription("Amber").assertIsNotSelected().performClick()
+
+        assertThat(events).containsExactly(EditorEvent.ColorSelected(ActivityColor.AMBER))
     }
 
     @Test
