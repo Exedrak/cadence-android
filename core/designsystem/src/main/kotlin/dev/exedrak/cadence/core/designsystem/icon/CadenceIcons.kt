@@ -10,6 +10,8 @@ import dev.exedrak.cadence.core.designsystem.R
 object CadenceIcons {
     @DrawableRes val Add: Int = R.drawable.ic_add
 
+    @DrawableRes val ArrowBack: Int = R.drawable.ic_arrow_back
+
     @DrawableRes val Check: Int = R.drawable.ic_check
 
     @DrawableRes val ChevronLeft: Int = R.drawable.ic_chevron_left
@@ -23,6 +25,8 @@ object CadenceIcons {
     @DrawableRes val List: Int = R.drawable.ic_list
 
     @DrawableRes val Remove: Int = R.drawable.ic_remove
+
+    @DrawableRes val Settings: Int = R.drawable.ic_settings
 
     @DrawableRes val Today: Int = R.drawable.ic_today
 }

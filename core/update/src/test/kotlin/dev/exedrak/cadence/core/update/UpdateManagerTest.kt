@@ -11,6 +11,7 @@ import dev.exedrak.cadence.core.domain.update.CheckForUpdate
 import dev.exedrak.cadence.core.update.install.ApkInstaller
 import dev.exedrak.cadence.core.update.install.InstallEvent
 import dev.exedrak.cadence.core.update.install.InstallEvents
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -140,6 +141,20 @@ class UpdateManagerTest {
         }
 
     @Test
+    fun `a download can be cancelled`() =
+        scope.runTest {
+            downloader.hang = true
+            manager.install(sampleUpdate("0.3.0"))
+            runCurrent()
+            assertThat(manager.progress.value).isInstanceOf(UpdateProgress.Downloading::class.java)
+
+            manager.cancel()
+            runCurrent()
+            assertThat(manager.progress.value).isEqualTo(UpdateProgress.Idle)
+            assertThat(installer.installed).isEmpty()
+        }
+
+    @Test
     fun `builds that can't update themselves never check or offer anything`() =
         scope.runTest {
             supported = false
@@ -157,12 +172,14 @@ class UpdateManagerTest {
         val file = File("cadence.apk")
         var downloads = 0
         var cleared = false
+        var hang = false
 
         override suspend fun download(
             update: AvailableUpdate,
             onProgress: (Long) -> Unit,
         ): File {
             downloads++
+            if (hang) awaitCancellation()
             onProgress(update.sizeBytes)
             return file
         }

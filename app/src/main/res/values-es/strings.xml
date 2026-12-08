@@ -115,4 +115,40 @@
     <string name="color_amber">Ámbar</string>
     <string name="color_green">Verde</string>
     <string name="color_graphite">Grafito</string>
+
+    <!-- Ajustes -->
+    <string name="settings_title">Ajustes</string>
+    <string name="action_open_settings">Ajustes</string>
+    <string name="action_back">Atrás</string>
+    <string name="settings_section_updates">Actualizaciones</string>
+    <string name="settings_auto_check">Buscar actualizaciones automáticamente</string>
+    <string name="settings_auto_check_body">Una vez al día, Cadence le pregunta a GitHub si hay una versión nueva. No se envía nada sobre ti ni tus actividades.</string>
+    <string name="settings_installed_version">Versión instalada</string>
+    <string name="settings_check_now">Buscar ahora</string>
+    <string name="settings_checking">Buscando…</string>
+    <string name="settings_up_to_date">Tienes la última versión.</string>
+    <string name="settings_check_failed">No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="settings_updates_unsupported">Esta compilación no puede actualizarse sola. Instala las versiones publicadas en GitHub.</string>
+    <string name="settings_whats_new">Novedades</string>
+
+    <!-- Actualizaciones -->
+    <string name="update_available_title">Cadence %1$s está disponible</string>
+    <string name="update_available_body">Actualizar toma un momento. Tus actividades se quedan como están.</string>
+    <string name="update_action_update">Actualizar</string>
+    <string name="update_action_later">Más tarde</string>
+    <string name="update_action_cancel">Cancelar</string>
+    <string name="update_action_close">Cerrar</string>
+    <string name="update_action_retry">Reintentar</string>
+    <string name="update_action_allow">Permitir</string>
+    <string name="update_action_not_now">Ahora no</string>
+    <string name="update_progress_title">Actualizando a %1$s</string>
+    <string name="update_downloading">Descargando… %1$d %%</string>
+    <string name="update_confirm">Confirma la actualización en la ventana que muestra Android. Cadence se reinicia al terminar.</string>
+    <string name="update_permission_title">Permitir actualizaciones</string>
+    <string name="update_permission_body">Para instalar actualizaciones, Android necesita que permitas a Cadence instalar apps. Solo se hace una vez.</string>
+    <string name="update_failed_title">No se pudo actualizar</string>
+    <string name="update_failed_download">La descarga se detuvo. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="update_failed_corrupt">El archivo descargado llegó dañado, así que no se instaló. Inténtalo de nuevo.</string>
+    <string name="update_failed_not_trusted">El archivo descargado no es una actualización válida de Cadence, así que no se instaló.</string>
+    <string name="update_failed_install">Android no pudo instalar la actualización. Inténtalo más tarde.</string>
 </resources>

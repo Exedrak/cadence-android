@@ -29,9 +29,12 @@ import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.feature.activities.ActivitiesRoute
 import dev.exedrak.cadence.feature.agenda.AgendaRoute
 import dev.exedrak.cadence.feature.editor.ActivityEditorRoute
+import dev.exedrak.cadence.feature.settings.SettingsRoute
+import dev.exedrak.cadence.feature.update.UpdateHost
 import dev.exedrak.cadence.navigation.ActivitiesDestination
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
 import dev.exedrak.cadence.navigation.AgendaDestination
+import dev.exedrak.cadence.navigation.SettingsDestination
 import kotlin.reflect.KClass
 
 /** Destinations reachable from the bottom navigation bar. */
@@ -87,7 +90,11 @@ fun CadenceApp(modifier: Modifier = Modifier) {
                 ActivitiesRoute(
                     onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
                     onOpenActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+                    onOpenSettings = dropUnlessResumed { navController.navigate(SettingsDestination) },
                 )
+            }
+            composable<SettingsDestination> {
+                SettingsRoute(onBack = dropUnlessResumed { navController.popBackStack() })
             }
             composable<ActivityEditorDestination> {
                 // dropUnlessResumed ignores a second close request while the exit transition runs.
@@ -95,6 +102,8 @@ fun CadenceApp(modifier: Modifier = Modifier) {
             }
         }
     }
+    // Over every screen: the daily update check, and the dialog while an update downloads or installs.
+    UpdateHost()
 }
 
 /** Switches tabs keeping one copy of each tab on the back stack and restoring its state. */

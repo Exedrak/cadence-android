@@ -68,6 +68,7 @@ import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
 import dev.exedrak.cadence.feature.reminders.ReminderStatusBanner
+import dev.exedrak.cadence.feature.update.UpdateBanner
 import dev.exedrak.cadence.ui.format.relativeDayText
 import dev.exedrak.cadence.ui.format.rememberSkeletonFormatter
 import dev.exedrak.cadence.ui.format.rememberTimeFormatter
@@ -108,7 +109,12 @@ fun AgendaRoute(
         modifier = modifier,
         now = now,
         snackbarHostState = snackbarHostState,
-        banner = { ReminderStatusBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) },
+        banner = {
+            Column {
+                UpdateBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                ReminderStatusBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+            }
+        },
     )
 }
 
