@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** **v0.3.0**. You can plan recurring activities in colors, follow your day or week on a 24-hour timeline, see the whole month at a glance, get reminders that survive reboots, clock changes and denied exact alarms, and update the app from inside it. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+> **Status:** **v0.4.0**. You can plan recurring activities in colors, follow your day or week on a 24-hour timeline, see the whole month at a glance, get reminders that survive reboots, clock changes and denied exact alarms, and update the app from inside it. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ---
 
@@ -298,7 +298,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ✅ Done |
 | **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line → **v0.2.0** | ✅ Done |
 | **In-app updates** | Check GitHub Releases once a day, download, verify and install from inside the app; settings screen → **v0.3.0** | ✅ Done |
-| **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day | ✅ Done |
+| **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day → **v0.4.0** | ✅ Done |
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | Planned |
 
 Planned after the MVP: home-screen widget, streaks and stats, local export and import.
