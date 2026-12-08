@@ -15,6 +15,11 @@
     <string name="action_previous_period">Previous</string>
     <string name="action_next_period">Next</string>
     <string name="action_go_to_today">Today</string>
+    <string name="agenda_mode_month">Month</string>
+    <plurals name="month_more">
+        <item quantity="one">+%d more</item>
+        <item quantity="other">+%d more</item>
+    </plurals>
     <string name="agenda_empty_day">Nothing planned.</string>
     <string name="agenda_load_failed">Couldn’t load your agenda.</string>
     <string name="agenda_update_failed">Couldn’t update. Try again.</string>
@@ -105,6 +110,7 @@
     <!-- Accessibility -->
     <!-- %1$s: start time, %2$s: end time. -->
     <string name="a11y_time_range">%1$s to %2$s</string>
+    <string name="a11y_open_day">open this day</string>
     <string name="a11y_show_options">show options</string>
 
     <!-- Activity colors -->

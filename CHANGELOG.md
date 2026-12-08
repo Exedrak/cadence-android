@@ -5,6 +5,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A month view: the whole month in a grid, with each day's activities as colored labels. Tap a day to open it.
+- In the week view, tap a day's header to open that day.
+
+### Changed
+
+- The week is now a 24-hour timeline in seven columns, like the day view, instead of a list. Blocks that overlap are
+  stacked with an indent so each title stays readable.
+
 ## [0.3.0] - 2026-12-08
 
 Installs over 0.2.0 and keeps your activities. Install this one by hand; later versions update from inside the app.

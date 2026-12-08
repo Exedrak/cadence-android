@@ -13,6 +13,12 @@
     <string name="action_previous_period">Anterior</string>
     <string name="action_next_period">Siguiente</string>
     <string name="action_go_to_today">Hoy</string>
+    <string name="agenda_mode_month">Mes</string>
+    <plurals name="month_more">
+        <item quantity="one">+%d más</item>
+        <item quantity="many">+%d más</item>
+        <item quantity="other">+%d más</item>
+    </plurals>
     <string name="agenda_empty_day">Nada planeado.</string>
     <string name="agenda_load_failed">No se pudo cargar tu agenda.</string>
     <string name="agenda_update_failed">No se pudo actualizar. Inténtalo de nuevo.</string>
@@ -101,6 +107,7 @@
 
     <!-- Accesibilidad -->
     <string name="a11y_time_range">de %1$s a %2$s</string>
+    <string name="a11y_open_day">abrir este día</string>
     <string name="a11y_show_options">mostrar opciones</string>
 
     <!-- Colores de actividad -->
