@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import dev.exedrak.cadence.core.data.local.ActivityWithReminders
 import dev.exedrak.cadence.core.data.local.ReminderEntity
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
@@ -47,6 +48,19 @@ class ActivityMapperTest {
     }
 
     @Test
+    fun `every color survives a round trip with a distinct stable code`() {
+        ActivityColor.entries.forEach { color ->
+            val activity = sampleActivity(RecurrenceRule.Daily).copy(color = color)
+
+            assertThat(activity.roundTrip()).isEqualTo(activity)
+        }
+        assertThat(ActivityColor.entries.map(ColorCodes::codeOf).toSet()).hasSize(ActivityColor.entries.size)
+        // Persisted values: changing one would break existing databases.
+        assertThat(ColorCodes.codeOf(ActivityColor.TEAL)).isEqualTo("teal")
+        assertThat(ColorCodes.codeOf(ActivityColor.GRAPHITE)).isEqualTo("graphite")
+    }
+
+    @Test
     fun `every weekday combination maps to a unique mask and back`() {
         val masks =
             (1 until (1 shl 7)).map { bits ->
@@ -79,6 +93,7 @@ class ActivityMapperTest {
                 entity.copy(ruleType = RuleTypeCodes.WEEKLY, weekdaysMask = 0),
                 entity.copy(ruleType = RuleTypeCodes.EVERY_N_DAYS, intervalDays = null),
                 entity.copy(durationSeconds = 0),
+                entity.copy(color = "chartreuse"),
             )
 
         corruptRows.forEach { row ->

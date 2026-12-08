@@ -3,6 +3,7 @@ package dev.exedrak.cadence.core.data.mapper
 import dev.exedrak.cadence.core.data.local.ActivityEntity
 import dev.exedrak.cadence.core.data.local.ActivityWithReminders
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
@@ -19,6 +20,28 @@ internal object RuleTypeCodes {
     const val DAILY = "daily"
     const val WEEKLY = "weekly"
     const val EVERY_N_DAYS = "every_n_days"
+}
+
+/** Stable values of the `color` column. Never change an existing value: it is persisted. */
+internal object ColorCodes {
+    private val codes =
+        mapOf(
+            ActivityColor.TEAL to "teal",
+            ActivityColor.BLUE to "blue",
+            ActivityColor.INDIGO to "indigo",
+            ActivityColor.PURPLE to "purple",
+            ActivityColor.PINK to "pink",
+            ActivityColor.RED to "red",
+            ActivityColor.ORANGE to "orange",
+            ActivityColor.AMBER to "amber",
+            ActivityColor.GREEN to "green",
+            ActivityColor.GRAPHITE to "graphite",
+        )
+    private val colors = codes.entries.associate { (color, code) -> code to color }
+
+    fun codeOf(color: ActivityColor): String = codes.getValue(color)
+
+    fun colorOf(code: String): ActivityColor? = colors[code]
 }
 
 /** Thrown when a stored row cannot be turned into a valid domain object (activity or occurrence status). */
@@ -39,14 +62,17 @@ internal fun ActivityWithReminders.toDomain(): Activity =
                     duration = Duration.ofSeconds(activity.durationSeconds),
                 ),
             reminders = reminders.mapTo(mutableSetOf()) { ReminderOffset(Duration.ofSeconds(it.offsetSeconds)) },
+            color =
+                ColorCodes.colorOf(activity.color)
+                    ?: throw CorruptDataException("Activity ${activity.id} has unknown color '${activity.color}'"),
         )
     } catch (e: IllegalArgumentException) {
         throw CorruptDataException("Activity ${activity.id} has invalid stored data", e)
     }
 
-internal fun ActivityDraft.toEntity(): ActivityEntity = toEntity(id = 0, title, schedule, timeBox)
+internal fun ActivityDraft.toEntity(): ActivityEntity = toEntity(id = 0, title, schedule, timeBox, color)
 
-internal fun Activity.toEntity(): ActivityEntity = toEntity(id = id.value, title, schedule, timeBox)
+internal fun Activity.toEntity(): ActivityEntity = toEntity(id = id.value, title, schedule, timeBox, color)
 
 internal fun Set<ReminderOffset>.toOffsetSeconds(): List<Long> = map { it.beforeStart.seconds }
 
@@ -64,6 +90,7 @@ private fun toEntity(
     title: String,
     schedule: Schedule,
     timeBox: TimeBox,
+    color: ActivityColor,
 ): ActivityEntity {
     val rule = schedule.rule
     return ActivityEntity(
@@ -81,6 +108,7 @@ private fun toEntity(
         endEpochDay = schedule.endDate?.toEpochDay(),
         startSecondOfDay = timeBox.start.toSecondOfDay(),
         durationSeconds = timeBox.duration.seconds,
+        color = ColorCodes.codeOf(color),
     )
 }
 
