@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** early development. Milestones **M0–M5** are done: you can plan recurring activities, follow them in a day or week agenda, and get reminders that survive reboots, clock changes and denied exact alarms. Polish and Play readiness (M6) come next. See the [roadmap](#roadmap).
+> **Status:** **v0.1.0**, the complete offline MVP. You can plan recurring activities, follow them in a day or week agenda, and get reminders that survive reboots, clock changes and denied exact alarms. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ---
 
@@ -25,6 +25,7 @@ It works without an account, a backend or a network connection. Your data stays 
 - [Permissions & privacy](#permissions--privacy)
 - [Getting started](#getting-started)
 - [Quality & CI](#quality--ci)
+- [Releasing](#releasing)
 - [Roadmap](#roadmap)
 - [License](#license)
 
@@ -40,11 +41,12 @@ It works without an account, a backend or a network connection. Your data stays 
 
 ## Screenshots
 
-> Screenshots will be added as the UI milestones land.
-
-| Agenda (day) | Agenda (week) | Activity editor | Reminder |
+| Agenda (day) | Agenda (week, dark) | Activity editor | Activities (dark) |
 |---|---|---|---|
-| _pending_ | _pending_ | _pending_ | _pending_ |
+| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day agenda with a completed block and overlapping blocks"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week agenda in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity with reminders"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> |
+
+The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
+composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
 
 ## Architecture
 
@@ -56,7 +58,7 @@ flowchart TD
     app[":app<br/>Compose UI · ViewModels · Navigation · Hilt graph"]
     ds[":core:designsystem<br/>Material 3 theme & components"]
     domain[":core:domain<br/>Models · recurrence engine · agenda · alerts<br/>(pure Kotlin)"]
-    data[":core:data<br/>Room · repositories · DataStore"]
+    data[":core:data<br/>Room · repositories"]
     sched[":core:scheduling<br/>AlarmManager · notifications · receivers"]
 
     app --> ds
@@ -150,14 +152,15 @@ flowchart TD
 
 There is no `INTERNET` permission, no analytics and no third-party SDK. Data is included only in the user's own Android
 backup and device-to-device transfer (see [`data_extraction_rules.xml`](app/src/main/res/xml/data_extraction_rules.xml)).
-A privacy policy will be published before any Play Store release.
+Read the full [privacy policy](PRIVACY.md). The Play Console answers (data safety, permissions, listing) are in
+[`docs/play-store.md`](docs/play-store.md).
 
 ## Getting started
 
 ### Prerequisites
 
 - [Android Studio](https://developer.android.com/studio) (latest stable). It bundles the JDK (25) used to run Gradle.
-- Android SDK Platform 36 (installed through Android Studio's SDK Manager).
+- Android SDK Platform 37 with minor version 2 (Android Studio's SDK Manager installs it when Gradle syncs).
 - A device running Android 8.0 (API 26) or newer, or an Android Emulator.
 
 ### Build & run from Android Studio
@@ -225,9 +228,41 @@ Every push to `main` and every pull request runs the [CI workflow](.github/workf
 .\gradlew.bat :app:lintDebug       # Android Lint
 .\gradlew.bat testDebugUnitTest :core:domain:test   # JVM unit tests
 .\gradlew.bat :app:assembleDebug   # build
+.\gradlew.bat :app:assembleRelease # R8-minified release (unsigned without signing variables)
 ```
 
 To auto-format the code locally, run `.\gradlew.bat ktlintFormat`.
+
+Accessibility is checked by tests and screenshots:
+- Every icon button has a label, and checkboxes name the activity they complete.
+- Time ranges are announced as one phrase.
+- Day and section titles are headings.
+- The agenda is rendered at 2x font size (see [`agenda_day_large_font.png`](docs/screenshots/agenda_day_large_font.png)).
+
+## Releasing
+
+Release builds are signed only from environment variables, so no key ever enters the repository:
+
+| Variable | Value |
+|---|---|
+| `CADENCE_KEYSTORE_PATH` | Path to the upload keystore (`.jks`) |
+| `CADENCE_KEYSTORE_PASSWORD` | Keystore password |
+| `CADENCE_KEY_ALIAS` | Key alias |
+| `CADENCE_KEY_PASSWORD` | Key password |
+
+Without them, `assembleRelease` and `bundleRelease` produce unsigned artifacts (R8 still runs).
+
+To publish a version:
+1. Move the `Unreleased` notes in [`CHANGELOG.md`](CHANGELOG.md) under the new version, and bump `versionCode` and
+   `versionName` in `app/build.gradle.kts`.
+2. Push a tag such as `v0.1.0`. The [release workflow](.github/workflows/release.yml) builds the APK, the App Bundle
+   and the R8 mapping, then attaches them to a GitHub release, using the changelog entry as notes.
+3. To sign in CI, add the repository secrets `CADENCE_KEYSTORE_BASE64` (the keystore, base64-encoded),
+   `CADENCE_KEYSTORE_PASSWORD`, `CADENCE_KEY_ALIAS` and `CADENCE_KEY_PASSWORD`. To create an upload key:
+
+   ```powershell
+   keytool -genkeypair -v -keystore cadence-upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000
+   ```
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`,
 `build:`, `ci:`, `chore:` …).
@@ -242,7 +277,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M3 — Activity editor** | Create and edit an activity in a few taps (rule, time, duration, reminders) | ✅ Done |
 | **M4 — Agenda** | Day and week views, activity detail, skip or complete an occurrence | ✅ Done |
 | **M5 — Reliable alerts** | Permission flow, exact or inexact scheduler, notification channels, boot and time-change receivers | ✅ Done |
-| **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ⏳ Next |
+| **M6 — Polish & Play readiness** | Accessibility, dark theme review, screenshots, R8, signing via environment, privacy policy → **v0.1.0** | ✅ Done |
 
 Planned after the MVP: home-screen widget, streaks and stats, local export and import.
 
