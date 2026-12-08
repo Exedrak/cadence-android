@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Ask GitHub for the latest release and download it. Nothing about the user is sent. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Hand the downloaded update to the system installer. The user allows it once, then confirms each install. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- Only the system installer sends results here, through a PendingIntent the app created. -->
+        <receiver
+            android:name=".install.InstallResultReceiver"
+            android:exported="false" />
+    </application>
+
+</manifest>
