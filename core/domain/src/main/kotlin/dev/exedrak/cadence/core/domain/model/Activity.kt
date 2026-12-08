@@ -7,8 +7,8 @@ public value class ActivityId(
 )
 
 /**
- * A recurring activity: what it is ([title]), when it repeats ([schedule]), the block of time it takes ([timeBox])
- * and when to be reminded ([reminders]).
+ * A recurring activity: what it is ([title]), when it repeats ([schedule]), the block of time it takes ([timeBox]),
+ * when to be reminded ([reminders]) and how it looks in the calendar ([color]).
  */
 public data class Activity(
     val id: ActivityId,
@@ -16,6 +16,7 @@ public data class Activity(
     val schedule: Schedule,
     val timeBox: TimeBox,
     val reminders: Set<ReminderOffset> = emptySet(),
+    val color: ActivityColor = ActivityColor.DEFAULT,
 ) {
     init {
         requireValidTitle(title)
@@ -32,6 +33,7 @@ public data class ActivityDraft(
     val schedule: Schedule,
     val timeBox: TimeBox,
     val reminders: Set<ReminderOffset> = emptySet(),
+    val color: ActivityColor = ActivityColor.DEFAULT,
 ) {
     init {
         requireValidTitle(title)
@@ -39,7 +41,7 @@ public data class ActivityDraft(
 
     /** The saved activity this draft becomes once the repository assigns [id]. */
     public fun withId(id: ActivityId): Activity =
-        Activity(id = id, title = title, schedule = schedule, timeBox = timeBox, reminders = reminders)
+        Activity(id = id, title = title, schedule = schedule, timeBox = timeBox, reminders = reminders, color = color)
 }
 
 private fun requireValidTitle(title: String) {
