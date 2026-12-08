@@ -6,6 +6,7 @@ import dev.exedrak.cadence.core.domain.model.Activity
 import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.ActivityId
+import dev.exedrak.cadence.core.domain.model.ProjectId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
 import dev.exedrak.cadence.core.domain.model.Schedule
@@ -20,6 +21,7 @@ internal object RuleTypeCodes {
     const val DAILY = "daily"
     const val WEEKLY = "weekly"
     const val EVERY_N_DAYS = "every_n_days"
+    const val ONCE = "once"
 }
 
 /** Stable values of the `color` column. Never change an existing value: it is persisted. */
@@ -65,14 +67,15 @@ internal fun ActivityWithReminders.toDomain(): Activity =
             color =
                 ColorCodes.colorOf(activity.color)
                     ?: throw CorruptDataException("Activity ${activity.id} has unknown color '${activity.color}'"),
+            projectId = activity.projectId?.let(::ProjectId),
         )
     } catch (e: IllegalArgumentException) {
         throw CorruptDataException("Activity ${activity.id} has invalid stored data", e)
     }
 
-internal fun ActivityDraft.toEntity(): ActivityEntity = toEntity(id = 0, title, schedule, timeBox, color)
+internal fun ActivityDraft.toEntity(): ActivityEntity = toEntity(id = 0, title, schedule, timeBox, color, projectId)
 
-internal fun Activity.toEntity(): ActivityEntity = toEntity(id = id.value, title, schedule, timeBox, color)
+internal fun Activity.toEntity(): ActivityEntity = toEntity(id = id.value, title, schedule, timeBox, color, projectId)
 
 internal fun Set<ReminderOffset>.toOffsetSeconds(): List<Long> = map { it.beforeStart.seconds }
 
@@ -91,6 +94,7 @@ private fun toEntity(
     schedule: Schedule,
     timeBox: TimeBox,
     color: ActivityColor,
+    projectId: ProjectId?,
 ): ActivityEntity {
     val rule = schedule.rule
     return ActivityEntity(
@@ -98,6 +102,7 @@ private fun toEntity(
         title = title,
         ruleType =
             when (rule) {
+                RecurrenceRule.Once -> RuleTypeCodes.ONCE
                 RecurrenceRule.Daily -> RuleTypeCodes.DAILY
                 is RecurrenceRule.Weekly -> RuleTypeCodes.WEEKLY
                 is RecurrenceRule.EveryNDays -> RuleTypeCodes.EVERY_N_DAYS
@@ -109,12 +114,17 @@ private fun toEntity(
         startSecondOfDay = timeBox.start.toSecondOfDay(),
         durationSeconds = timeBox.duration.seconds,
         color = ColorCodes.codeOf(color),
+        projectId = projectId?.value,
     )
 }
 
 private fun ActivityEntity.toSchedule(): Schedule {
     val rule =
         when (ruleType) {
+            RuleTypeCodes.ONCE -> {
+                RecurrenceRule.Once
+            }
+
             RuleTypeCodes.DAILY -> {
                 RecurrenceRule.Daily
             }
