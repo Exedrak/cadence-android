@@ -78,7 +78,14 @@ class ReadmeScreenshots {
         capture("agenda_day_large_font", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}, now = now) }
 
     @Test
-    fun agendaWeek() = capture("agenda_week", darkTheme = true) { AgendaScreen(weekState(), {}, {}, {}) }
+    fun agendaWeek() =
+        capture("agenda_week", darkTheme = true) {
+            AgendaScreen(periodState(AgendaMode.WEEK), {}, {}, {}, now = now)
+        }
+
+    @Test
+    fun agendaMonth() =
+        capture("agenda_month", darkTheme = false) { AgendaScreen(periodState(AgendaMode.MONTH), {}, {}, {}) }
 
     @Test
     fun editor() =
@@ -123,21 +130,21 @@ class ReadmeScreenshots {
         )
     }
 
-    private fun weekState(): AgendaUiState {
-        val selection = AgendaSelection(AgendaMode.WEEK, today)
+    private fun periodState(mode: AgendaMode): AgendaUiState {
+        val selection = AgendaSelection(mode, today)
         val weekFields = WeekFields.of(Locale.US)
-        val first = selection.firstDay(weekFields)
         val days =
-            (0L until 7L).map { offset ->
-                val date = first.plusDays(offset)
-                val statuses =
-                    if (date.isBefore(today)) {
-                        activities.associate { OccurrenceKey(it.id, date) to OccurrenceStatus.DONE }
-                    } else {
-                        emptyMap()
-                    }
-                AgendaDay(date, buildAgenda(activities, statuses, date, date, zone))
-            }
+            generateSequence(selection.firstDay(weekFields)) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(selection.lastDay(weekFields)) }
+                .map { date ->
+                    val statuses =
+                        if (date.isBefore(today)) {
+                            activities.associate { OccurrenceKey(it.id, date) to OccurrenceStatus.DONE }
+                        } else {
+                            emptyMap()
+                        }
+                    AgendaDay(date, buildAgenda(activities, statuses, date, date, zone))
+                }.toList()
         return AgendaUiState(selection = selection, today = today, days = days, isLoading = false)
     }
 

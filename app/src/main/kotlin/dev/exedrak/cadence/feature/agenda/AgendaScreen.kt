@@ -1,24 +1,16 @@
 package dev.exedrak.cadence.feature.agenda
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
@@ -40,17 +32,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -69,17 +54,17 @@ import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
 import dev.exedrak.cadence.feature.reminders.ReminderStatusBanner
 import dev.exedrak.cadence.feature.update.UpdateBanner
+import dev.exedrak.cadence.ui.format.currentLocale
 import dev.exedrak.cadence.ui.format.relativeDayText
 import dev.exedrak.cadence.ui.format.rememberSkeletonFormatter
-import dev.exedrak.cadence.ui.format.rememberTimeFormatter
-import dev.exedrak.cadence.ui.timeline.DayTimeline
+import dev.exedrak.cadence.ui.timeline.Timeline
+import dev.exedrak.cadence.ui.timeline.TimelineColumn
 import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 @Composable
@@ -188,30 +173,40 @@ fun AgendaScreen(
                 selectedActivityId = entry.key.activityId.value
                 selectedEpochDay = entry.key.date.toEpochDay()
             }
-            val day = state.days.firstOrNull()
-            if (state.isLoading) {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            } else if (state.selection.mode == AgendaMode.DAY && day != null) {
-                if (day.entries.isEmpty()) EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-                DayTimeline(
-                    date = day.date,
-                    entries = day.entries,
-                    now = now?.takeIf { it.toLocalDate() == day.date }?.toLocalTime(),
-                    onOpen = onOpen,
-                    onStatusChange = { entry, status -> onEvent(AgendaEvent.StatusChanged(entry.key, status)) },
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
-                )
-            } else {
-                LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
-                    state.days.forEach { day ->
-                        agendaDay(
-                            day = day,
-                            showHeader = state.selection.mode == AgendaMode.WEEK,
-                            today = state.today,
-                            onEvent = onEvent,
-                            onOpen = onOpen,
-                        )
+            val currentTime = now?.takeIf { it.toLocalDate() == state.today }?.toLocalTime()
+            val onStatusChange = { entry: AgendaEntry, status: OccurrenceStatus ->
+                onEvent(AgendaEvent.StatusChanged(entry.key, status))
+            }
+            val onOpenDay = { date: LocalDate -> onEvent(AgendaEvent.OpenDay(date)) }
+            when {
+                state.isLoading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                }
+
+                state.selection.mode == AgendaMode.MONTH -> {
+                    MonthGrid(
+                        month = state.selection.month,
+                        days = state.days,
+                        today = state.today,
+                        onOpenDay = onOpenDay,
+                        contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 88.dp),
+                    )
+                }
+
+                else -> {
+                    if (state.selection.mode == AgendaMode.DAY && state.days.all { it.entries.isEmpty() }) {
+                        EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
+                    Timeline(
+                        columns = state.days.map { TimelineColumn(it.date, it.entries) },
+                        today = state.today,
+                        now = currentTime,
+                        onOpen = onOpen,
+                        onStatusChange = onStatusChange,
+                        onOpenDay = onOpenDay.takeIf { state.selection.mode == AgendaMode.WEEK },
+                        // Room below the content for the floating button.
+                        contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
+                    )
                 }
             }
         }
@@ -247,62 +242,16 @@ private fun ModeSelector(
             ) {
                 Text(
                     stringResource(
-                        if (option ==
-                            AgendaMode.DAY
-                        ) {
-                            R.string.agenda_mode_day
-                        } else {
-                            R.string.agenda_mode_week
+                        when (option) {
+                            AgendaMode.DAY -> R.string.agenda_mode_day
+                            AgendaMode.WEEK -> R.string.agenda_mode_week
+                            AgendaMode.MONTH -> R.string.agenda_mode_month
                         },
                     ),
+                    maxLines = 1,
                 )
             }
         }
-    }
-}
-
-private fun LazyListScope.agendaDay(
-    day: AgendaDay,
-    showHeader: Boolean,
-    today: LocalDate,
-    onEvent: (AgendaEvent) -> Unit,
-    onOpen: (AgendaEntry) -> Unit,
-) {
-    if (showHeader) {
-        item(key = "header-${day.date}") {
-            Text(
-                text = relativeDayText(day.date, today),
-                style = MaterialTheme.typography.titleSmall,
-                color =
-                    if (day.date ==
-                        today
-                    ) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.onSurface
-                    },
-                modifier =
-                    Modifier
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
-                        .semantics { heading() },
-            )
-        }
-    }
-    if (day.entries.isEmpty()) {
-        item(key = "empty-${day.date}") {
-            EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
-        }
-    }
-    items(day.entries, key = { "${it.key.activityId.value}-${it.key.date}" }) { entry ->
-        AgendaEntryRow(
-            entry = entry,
-            onDoneChange = { done ->
-                onEvent(
-                    AgendaEvent.StatusChanged(entry.key, if (done) OccurrenceStatus.DONE else OccurrenceStatus.PENDING),
-                )
-            },
-            onClick = { onOpen(entry) },
-        )
     }
 }
 
@@ -329,87 +278,24 @@ private fun rememberCurrentMinute(): State<LocalDateTime> =
     }
 
 @Composable
-private fun AgendaEntryRow(
-    entry: AgendaEntry,
-    onDoneChange: (Boolean) -> Unit,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val timeFormatter = rememberTimeFormatter()
-    val interval = entry.occurrence.interval
-    val isSkipped = entry.status == OccurrenceStatus.SKIPPED
-    val colors = MaterialTheme.colorScheme
-    val doneLabel = stringResource(R.string.status_done)
-    val timeColumnWidth = rememberTimeColumnWidth(timeFormatter)
-    val supporting =
-        when {
-            entry.status == OccurrenceStatus.DONE -> stringResource(R.string.status_done)
-            isSkipped -> stringResource(R.string.status_skipped)
-            entry.hasConflict -> stringResource(R.string.agenda_conflict)
-            else -> null
-        }
-
-    val start = timeFormatter.format(interval.start)
-    val end = timeFormatter.format(interval.end)
-    val timeRangeDescription = stringResource(R.string.a11y_time_range, start, end)
-
-    ListItem(
-        modifier = modifier.clickable(onClickLabel = stringResource(R.string.a11y_show_options), onClick = onClick),
-        leadingContent = {
-            // Read as "9:00 AM to 11:00 AM" instead of two unrelated times.
-            Column(
-                Modifier.width(timeColumnWidth).clearAndSetSemantics { contentDescription = timeRangeDescription },
-                horizontalAlignment = Alignment.End,
-            ) {
-                Text(start, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-                Text(
-                    end,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    softWrap = false,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        },
-        headlineContent = {
-            Text(
-                text = entry.activity.title,
-                textDecoration = if (entry.status == OccurrenceStatus.DONE) TextDecoration.LineThrough else null,
-                color = if (isSkipped) colors.onSurfaceVariant else colors.onSurface,
-            )
-        },
-        supportingContent =
-            supporting?.let {
-                {
-                    Text(
-                        text = it,
-                        color =
-                            if (entry.hasConflict && entry.status == OccurrenceStatus.PENDING) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
-                            },
-                    )
-                }
-            },
-        trailingContent = {
-            Checkbox(
-                checked = entry.status == OccurrenceStatus.DONE,
-                onCheckedChange = onDoneChange,
-                modifier = Modifier.semantics { contentDescription = "$doneLabel: ${entry.activity.title}" },
-            )
-        },
-    )
-}
-
-@Composable
 private fun periodTitle(state: AgendaUiState): String {
     val first = state.days.firstOrNull()?.date ?: state.selection.anchor
     val last = state.days.lastOrNull()?.date ?: state.selection.anchor
     val shortDate = rememberSkeletonFormatter("MMMd")
+    // Standalone month name, e.g. "December 2026" or "diciembre de 2026".
+    val monthTitle = rememberSkeletonFormatter("yMMMM")
     return when (state.selection.mode) {
-        AgendaMode.DAY -> relativeDayText(first, state.today)
-        AgendaMode.WEEK -> stringResource(R.string.week_range, shortDate.format(first), shortDate.format(last))
+        AgendaMode.DAY -> {
+            relativeDayText(first, state.today)
+        }
+
+        AgendaMode.WEEK -> {
+            stringResource(R.string.week_range, shortDate.format(first), shortDate.format(last))
+        }
+
+        AgendaMode.MONTH -> {
+            monthTitle.format(state.selection.month).replaceFirstChar { it.titlecase(currentLocale()) }
+        }
     }
 }
 
@@ -463,24 +349,5 @@ private fun AgendaScreenPreview() {
             onEditActivity = {},
             now = today.atTime(9, 40),
         )
-    }
-}
-
-/**
- * A width that fits any start time in this format and font size, so titles line up whether a row starts at
- * 9:00 AM or 10:30 AM.
- */
-@Composable
-private fun rememberTimeColumnWidth(formatter: DateTimeFormatter): Dp {
-    val measurer = rememberTextMeasurer()
-    val style = MaterialTheme.typography.labelLarge
-    val density = LocalDensity.current
-    return remember(formatter, style, density) {
-        // Two-digit hours are the widest; "AM" and "PM" differ in width, so measure both halves of the day.
-        val widest =
-            listOf(LocalTime.of(10, 58), LocalTime.of(22, 58)).maxOf { time ->
-                measurer.measure(formatter.format(time), style).size.width
-            }
-        with(density) { widest.toDp() }
     }
 }

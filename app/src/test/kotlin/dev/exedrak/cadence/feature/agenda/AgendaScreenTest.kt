@@ -1,8 +1,10 @@
 package dev.exedrak.cadence.feature.agenda
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -26,6 +28,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.WeekFields
+import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
@@ -74,12 +78,27 @@ class AgendaScreenTest {
     }
 
     @Test
-    fun `the week list checks an entry as done`() {
-        show(listOf(deepWork), mode = AgendaMode.WEEK)
+    fun `the week shows every day's blocks in columns and a day header opens that day`() {
+        showWeek(listOf(deepWork, sync))
 
-        composeRule.onNodeWithContentDescription("Done: Deep work").performClick()
+        // The US week runs Sunday Dec 6 to Saturday Dec 12; the activity starts on Wednesday Dec 9.
+        composeRule.onAllNodesWithContentDescription("Deep work", substring = true).assertCountEquals(4)
+        composeRule.onNodeWithContentDescription("Friday, December 11").performClick()
 
-        assertThat(events).containsExactly(AgendaEvent.StatusChanged(key(deepWork), OccurrenceStatus.DONE))
+        assertThat(events).containsExactly(AgendaEvent.OpenDay(LocalDate.of(2026, 12, 11)))
+    }
+
+    @Test
+    fun `the month lists each day's blocks and a day opens it`() {
+        showMonth(listOf(deepWork, sync))
+
+        composeRule.onNodeWithText("December 2026").assertIsDisplayed()
+        composeRule
+            .onNodeWithContentDescription("Wednesday, December 9: Deep work, Team sync")
+            .assertIsDisplayed()
+            .performClick()
+
+        assertThat(events).containsExactly(AgendaEvent.OpenDay(today))
     }
 
     @Test
@@ -103,18 +122,25 @@ class AgendaScreenTest {
         composeRule.onNodeWithText("Nothing planned.").assertIsDisplayed()
     }
 
-    private fun show(
+    private fun show(activities: List<Activity>) = showPeriod(activities, AgendaMode.DAY)
+
+    private fun showWeek(activities: List<Activity>) = showPeriod(activities, AgendaMode.WEEK)
+
+    private fun showMonth(activities: List<Activity>) = showPeriod(activities, AgendaMode.MONTH)
+
+    private fun showPeriod(
         activities: List<Activity>,
-        mode: AgendaMode = AgendaMode.DAY,
+        mode: AgendaMode,
     ) {
-        val entries = buildAgenda(activities, emptyMap(), today, today, ZoneId.of("America/Bogota"))
-        val state =
-            AgendaUiState(
-                selection = AgendaSelection(mode, today),
-                today = today,
-                days = listOf(AgendaDay(today, entries)),
-                isLoading = false,
-            )
+        val selection = AgendaSelection(mode, today)
+        val weekFields = WeekFields.of(Locale.US)
+        val days =
+            generateSequence(selection.firstDay(weekFields)) { it.plusDays(1) }
+                .takeWhile { !it.isAfter(selection.lastDay(weekFields)) }
+                .map { date ->
+                    AgendaDay(date, buildAgenda(activities, emptyMap(), date, date, ZoneId.of("America/Bogota")))
+                }.toList()
+        val state = AgendaUiState(selection = selection, today = today, days = days, isLoading = false)
         composeRule.setContent {
             CadenceTheme(dynamicColor = false) {
                 AgendaScreen(

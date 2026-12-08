@@ -25,6 +25,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.temporal.WeekFields
 
@@ -98,6 +99,39 @@ class AgendaViewModelTest {
             assertThat(
                 days.filter { it.entries.isNotEmpty() }.map { it.date.dayOfWeek },
             ).containsExactly(DayOfWeek.FRIDAY)
+        }
+
+    @Test
+    fun `the month view covers whole weeks around the month and moves by months`() =
+        runTest {
+            val viewModel = observed(agendaViewModel())
+
+            viewModel.onEvent(AgendaEvent.ModeChanged(AgendaMode.MONTH))
+
+            // December 2026 starts on a Tuesday and ends on a Thursday: Monday Nov 30 to Sunday Jan 3.
+            val days = viewModel.uiState.value.days
+            assertThat(days.first().date).isEqualTo(LocalDate.of(2026, 11, 30))
+            assertThat(days.last().date).isEqualTo(LocalDate.of(2027, 1, 3))
+            assertThat(days).hasSize(35)
+            assertThat(viewModel.uiState.value.isShowingToday).isTrue()
+
+            viewModel.onEvent(AgendaEvent.NextPeriod)
+            assertThat(viewModel.uiState.value.selection.month).isEqualTo(YearMonth.of(2027, 1))
+            // January's grid still shows the last days of December, but today's month is not on screen.
+            assertThat(viewModel.uiState.value.isShowingToday).isFalse()
+        }
+
+    @Test
+    fun `opening a day from the week or month shows it in the day view`() =
+        runTest {
+            val viewModel = observed(agendaViewModel())
+            viewModel.onEvent(AgendaEvent.ModeChanged(AgendaMode.MONTH))
+
+            viewModel.onEvent(AgendaEvent.OpenDay(LocalDate.of(2026, 12, 24)))
+
+            val state = viewModel.uiState.value
+            assertThat(state.selection).isEqualTo(AgendaSelection(AgendaMode.DAY, LocalDate.of(2026, 12, 24)))
+            assertThat(state.days.map { it.date }).containsExactly(LocalDate.of(2026, 12, 24))
         }
 
     @Test

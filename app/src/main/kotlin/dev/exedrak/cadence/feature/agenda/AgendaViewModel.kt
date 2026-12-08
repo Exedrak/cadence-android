@@ -23,31 +23,49 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Clock
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import javax.inject.Inject
 
-enum class AgendaMode { DAY, WEEK }
+enum class AgendaMode { DAY, WEEK, MONTH }
 
 /** Which period the agenda shows: the [mode] and any date inside it. */
 data class AgendaSelection(
     val mode: AgendaMode,
     val anchor: LocalDate,
 ) {
+    /** The month the selection is in; the month view shows it whole. */
+    val month: YearMonth get() = YearMonth.from(anchor)
+
+    /** The first day shown. A month starts on the first day of the week that contains its 1st, so rows are full weeks. */
     fun firstDay(weekFields: WeekFields): LocalDate =
         when (mode) {
             AgendaMode.DAY -> anchor
-            AgendaMode.WEEK -> anchor.with(TemporalAdjusters.previousOrSame(weekFields.firstDayOfWeek))
+            AgendaMode.WEEK -> anchor.startOfWeek(weekFields)
+            AgendaMode.MONTH -> month.atDay(1).startOfWeek(weekFields)
         }
 
+    /** The last day shown, inclusive. A month ends on the last day of the week that contains its last day. */
     fun lastDay(weekFields: WeekFields): LocalDate =
         when (mode) {
             AgendaMode.DAY -> anchor
             AgendaMode.WEEK -> firstDay(weekFields).plusDays(DAYS_IN_WEEK - 1)
+            AgendaMode.MONTH -> month.atEndOfMonth().startOfWeek(weekFields).plusDays(DAYS_IN_WEEK - 1)
         }
 
     fun shifted(periods: Long): AgendaSelection =
-        copy(anchor = if (mode == AgendaMode.DAY) anchor.plusDays(periods) else anchor.plusWeeks(periods))
+        copy(
+            anchor =
+                when (mode) {
+                    AgendaMode.DAY -> anchor.plusDays(periods)
+                    AgendaMode.WEEK -> anchor.plusWeeks(periods)
+                    AgendaMode.MONTH -> anchor.plusMonths(periods)
+                },
+        )
+
+    private fun LocalDate.startOfWeek(weekFields: WeekFields): LocalDate =
+        with(TemporalAdjusters.previousOrSame(weekFields.firstDayOfWeek))
 
     private companion object {
         const val DAYS_IN_WEEK = 7L
@@ -71,6 +89,11 @@ sealed interface AgendaEvent {
         val mode: AgendaMode,
     ) : AgendaEvent
 
+    /** Opens [date] in the day view, from a week header or a month cell. */
+    data class OpenDay(
+        val date: LocalDate,
+    ) : AgendaEvent
+
     data class StatusChanged(
         val key: OccurrenceKey,
         val status: OccurrenceStatus,
@@ -88,7 +111,14 @@ data class AgendaUiState(
     val isLoading: Boolean = true,
     val message: AgendaMessage? = null,
 ) {
-    val isShowingToday: Boolean get() = days.any { it.date == today } || selection.anchor == today
+    val isShowingToday: Boolean
+        get() =
+            when (selection.mode) {
+                // A month grid also shows days of the months around it; only today's own month counts.
+                AgendaMode.MONTH -> selection.month == YearMonth.from(today)
+
+                else -> days.any { it.date == today } || selection.anchor == today
+            }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -137,6 +167,7 @@ class AgendaViewModel
                 AgendaEvent.NextPeriod -> selection.update { it.shifted(1) }
                 AgendaEvent.GoToToday -> selection.update { it.copy(anchor = today) }
                 is AgendaEvent.ModeChanged -> selection.update { it.copy(mode = event.mode) }
+                is AgendaEvent.OpenDay -> selection.value = AgendaSelection(AgendaMode.DAY, event.date)
                 is AgendaEvent.StatusChanged -> setStatus(event.key, event.status)
                 AgendaEvent.MessageShown -> message.value = null
             }
