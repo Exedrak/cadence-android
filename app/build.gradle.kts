@@ -86,6 +86,7 @@ android {
 dependencies {
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
+    implementation(projects.core.update)
     implementation(projects.core.scheduling)
 
     implementation(libs.androidx.core.ktx)
