@@ -7,6 +7,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
 import dev.exedrak.cadence.core.domain.agenda.buildAgenda
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
@@ -35,6 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.WeekFields
@@ -59,13 +61,17 @@ class ReadmeScreenshots {
     }
 
     @Test
-    fun agendaDay() = capture("agenda_day", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}) }
+    fun agendaDay() = capture("agenda_day", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}, now = now) }
+
+    @Test
+    fun agendaDayDark() =
+        capture("agenda_day_dark", darkTheme = true) { AgendaScreen(dayState(), {}, {}, {}, now = now) }
 
     /** Largest system font size: nothing should be cut off or overlap. */
     @Test
     @Config(fontScale = 2f)
     fun agendaDayLargeFont() =
-        capture("agenda_day_large_font", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}) }
+        capture("agenda_day_large_font", darkTheme = false) { AgendaScreen(dayState(), {}, {}, {}, now = now) }
 
     @Test
     fun agendaWeek() = capture("agenda_week", darkTheme = true) { AgendaScreen(weekState(), {}, {}, {}) }
@@ -124,6 +130,7 @@ class ReadmeScreenshots {
     private companion object {
         val today: LocalDate = LocalDate.of(2026, 12, 9)
         val zone: ZoneId = ZoneId.of("America/Bogota")
+        val now: LocalDateTime = today.atTime(9, 40)
         val weekdays =
             setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)
 
@@ -134,12 +141,14 @@ class ReadmeScreenshots {
             start: LocalTime,
             minutes: Long,
             reminders: Set<ReminderOffset> = emptySet(),
+            color: ActivityColor = ActivityColor.DEFAULT,
         ) = Activity(
             ActivityId(id),
             title,
             Schedule(rule, today.minusDays(30)),
             TimeBox(start, Duration.ofMinutes(minutes)),
             reminders,
+            color,
         )
 
         val workout =
@@ -150,6 +159,7 @@ class ReadmeScreenshots {
                 LocalTime.of(6, 30),
                 45,
                 setOf(ReminderOffset.AT_START),
+                ActivityColor.ORANGE,
             )
         val planning =
             activity(
@@ -159,9 +169,26 @@ class ReadmeScreenshots {
                 LocalTime.of(9, 0),
                 120,
                 setOf(ReminderOffset.minutesBefore(10), ReminderOffset.AT_START),
+                ActivityColor.BLUE,
             )
-        val standup = activity(3, "Team stand-up", RecurrenceRule.Weekly(weekdays), LocalTime.of(10, 30), 15)
-        val review = activity(4, "Code review", RecurrenceRule.EveryNDays(2), LocalTime.of(10, 45), 30)
+        val standup =
+            activity(
+                3,
+                "Team stand-up",
+                RecurrenceRule.Weekly(weekdays),
+                LocalTime.of(10, 30),
+                15,
+                color = ActivityColor.PURPLE,
+            )
+        val review =
+            activity(
+                4,
+                "Code review",
+                RecurrenceRule.EveryNDays(2),
+                LocalTime.of(10, 45),
+                30,
+                color = ActivityColor.GREEN,
+            )
         val reading =
             activity(
                 5,
@@ -170,6 +197,7 @@ class ReadmeScreenshots {
                 LocalTime.of(21, 0),
                 30,
                 setOf(ReminderOffset.minutesBefore(5)),
+                ActivityColor.PINK,
             )
         val activities = listOf(workout, planning, standup, review, reading)
     }

@@ -31,8 +31,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +60,7 @@ import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
 import dev.exedrak.cadence.core.domain.agenda.AgendaEntry
 import dev.exedrak.cadence.core.domain.agenda.buildAgenda
 import dev.exedrak.cadence.core.domain.model.Activity
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
@@ -68,11 +71,15 @@ import dev.exedrak.cadence.feature.reminders.ReminderStatusBanner
 import dev.exedrak.cadence.ui.format.relativeDayText
 import dev.exedrak.cadence.ui.format.rememberSkeletonFormatter
 import dev.exedrak.cadence.ui.format.rememberTimeFormatter
+import dev.exedrak.cadence.ui.timeline.DayTimeline
+import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun AgendaRoute(
@@ -82,6 +89,7 @@ fun AgendaRoute(
     viewModel: AgendaViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val now by rememberCurrentMinute()
     val snackbarHostState = remember { SnackbarHostState() }
     val messageText = state.message?.let { stringResource(it.textRes()) }
 
@@ -98,6 +106,7 @@ fun AgendaRoute(
         onCreateActivity = onCreateActivity,
         onEditActivity = onEditActivity,
         modifier = modifier,
+        now = now,
         snackbarHostState = snackbarHostState,
         banner = { ReminderStatusBanner(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) },
     )
@@ -111,6 +120,7 @@ fun AgendaScreen(
     onCreateActivity: () -> Unit,
     onEditActivity: (ActivityId) -> Unit,
     modifier: Modifier = Modifier,
+    now: LocalDateTime? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     banner: @Composable () -> Unit = {},
 ) {
@@ -168,8 +178,23 @@ fun AgendaScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
             banner()
+            val onOpen = { entry: AgendaEntry ->
+                selectedActivityId = entry.key.activityId.value
+                selectedEpochDay = entry.key.date.toEpochDay()
+            }
+            val day = state.days.firstOrNull()
             if (state.isLoading) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            } else if (state.selection.mode == AgendaMode.DAY && day != null) {
+                if (day.entries.isEmpty()) EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+                DayTimeline(
+                    date = day.date,
+                    entries = day.entries,
+                    now = now?.takeIf { it.toLocalDate() == day.date }?.toLocalTime(),
+                    onOpen = onOpen,
+                    onStatusChange = { entry, status -> onEvent(AgendaEvent.StatusChanged(entry.key, status)) },
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
+                )
             } else {
                 LazyColumn(contentPadding = PaddingValues(bottom = 88.dp)) {
                     state.days.forEach { day ->
@@ -178,10 +203,7 @@ fun AgendaScreen(
                             showHeader = state.selection.mode == AgendaMode.WEEK,
                             today = state.today,
                             onEvent = onEvent,
-                            onOpen = { entry ->
-                                selectedActivityId = entry.key.activityId.value
-                                selectedEpochDay = entry.key.date.toEpochDay()
-                            },
+                            onOpen = onOpen,
                         )
                     }
                 }
@@ -262,12 +284,7 @@ private fun LazyListScope.agendaDay(
     }
     if (day.entries.isEmpty()) {
         item(key = "empty-${day.date}") {
-            Text(
-                text = stringResource(R.string.agenda_empty_day),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            )
+            EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
         }
     }
     items(day.entries, key = { "${it.key.activityId.value}-${it.key.date}" }) { entry ->
@@ -282,6 +299,28 @@ private fun LazyListScope.agendaDay(
         )
     }
 }
+
+@Composable
+private fun EmptyDayText(modifier: Modifier = Modifier) {
+    Text(
+        text = stringResource(R.string.agenda_empty_day),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+/** The local date and time, updated at the start of every minute for the timeline's now-line. */
+@Composable
+private fun rememberCurrentMinute(): State<LocalDateTime> =
+    produceState(LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)) {
+        while (true) {
+            val current = LocalDateTime.now()
+            val nextMinute = current.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)
+            delay(Duration.between(current, nextMinute).toMillis())
+            value = nextMinute
+        }
+    }
 
 @Composable
 private fun AgendaEntryRow(
@@ -392,9 +431,9 @@ private fun AgendaScreenPreview() {
     )
     val activities =
         listOf(
-            activity(1, "Workout", LocalTime.of(7, 0), 45),
-            activity(2, "Deep work", LocalTime.of(9, 0), 120),
-            activity(3, "Team sync", LocalTime.of(10, 30), 30),
+            activity(1, "Workout", LocalTime.of(7, 0), 45).copy(color = ActivityColor.ORANGE),
+            activity(2, "Deep work", LocalTime.of(9, 0), 120).copy(color = ActivityColor.BLUE),
+            activity(3, "Team sync", LocalTime.of(10, 30), 30).copy(color = ActivityColor.PURPLE),
         )
     val entries =
         buildAgenda(
@@ -416,6 +455,7 @@ private fun AgendaScreenPreview() {
             onEvent = {},
             onCreateActivity = {},
             onEditActivity = {},
+            now = today.atTime(9, 40),
         )
     }
 }
