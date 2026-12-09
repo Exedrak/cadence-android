@@ -61,6 +61,10 @@ fun ActivityColor.blockColors(): BlockColors {
     return if (MaterialTheme.colorScheme.surface.luminance() < DARK_SURFACE_LUMINANCE) tones.dark else tones.light
 }
 
+/** This color's tones for a light or [dark] surface, for places outside the Compose theme such as the widget. */
+fun ActivityColor.blockColors(dark: Boolean): BlockColors =
+    palette.getValue(this).let { if (dark) it.dark else it.light }
+
 /** The color's name, for screen readers. */
 @StringRes
 fun ActivityColor.nameRes(): Int =

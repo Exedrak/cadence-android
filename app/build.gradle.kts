@@ -94,6 +94,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.kotlinx.serialization.core)
 
     implementation(libs.hilt.android)
@@ -106,6 +107,7 @@ dependencies {
     testImplementation(testFixtures(projects.core.domain))
     testImplementation(libs.junit)
     testImplementation(libs.truth)
+    testImplementation(libs.androidx.glance.appwidget.testing)
     testImplementation(libs.turbine)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.robolectric)

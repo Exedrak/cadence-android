@@ -218,4 +218,11 @@
         <item quantity="many">Racha de %d</item>
         <item quantity="other">Racha de %d</item>
     </plurals>
+
+    <!-- Widget -->
+    <string name="widget_label">Hoy</string>
+    <string name="widget_title">A continuación hoy</string>
+    <string name="widget_empty">Nada más planeado para hoy</string>
+    <string name="widget_description">Tus próximos bloques de hoy</string>
+    <string name="widget_time_range">%1$s – %2$s</string>
 </resources>
