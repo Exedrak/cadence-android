@@ -34,6 +34,7 @@ It works without an account, a backend or a network connection. Your data stays 
 | Principle | What it means for the product |
 |---|---|
 | **Recurring by default** | An activity happens daily, on chosen weekdays, or every *N* days. You never re-enter it. |
+| **Projects for bigger work** | A project spans several days and breaks into one-off tasks with a date and time. It shows as a bar across its days, and its tasks fill in a progress bar. |
 | **Timeboxes, not to-do lists** | Each activity owns a concrete time block, so your day is a schedule rather than a backlog. |
 | **Alerts you can trust** | Notifications fire on time, survive reboots, time-zone and clock changes, and degrade gracefully when the system restricts exact alarms. |
 | **Calm, minimal UI** | Material 3 and a few taps to create or adjust anything. No features the MVP does not need. |
@@ -41,9 +42,13 @@ It works without an account, a backend or a network connection. Your data stays 
 
 ## Screenshots
 
-| Day timeline | Day timeline (dark) | Week timeline (dark) | Month | Activity editor | Activities (dark) | Settings |
-|---|---|---|---|---|---|---|
-| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week timeline in seven columns in the dark theme, with overlapping blocks stacked"> | <img src="docs/screenshots/agenda_month.png" width="200" alt="Month grid with each day's activities as colored labels"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
+| Day timeline | Day timeline (dark) | Week timeline (dark) | Month |
+|---|---|---|---|
+| <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side, a project bar and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week timeline in seven columns in the dark theme, with a project bar across the days and overlapping blocks stacked"> | <img src="docs/screenshots/agenda_month.png" width="200" alt="Month grid with project bars and each day's activities as colored labels"> |
+
+| Projects | Project (dark) | Activity editor | Activities (dark) | Settings |
+|---|---|---|---|---|
+| <img src="docs/screenshots/projects.png" width="200" alt="Two projects with their dates and progress bars"> | <img src="docs/screenshots/project_detail.png" width="200" alt="A project's tasks with check boxes, dates and times, in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
 
 The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
 composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
@@ -71,9 +76,9 @@ flowchart TD
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `:app` | Entry point, agenda (day, week and month), activity list and editor screens, reminder status banner, ViewModels, type-safe navigation, dependency graph | ✅ M5 |
+| `:app` | Entry point, agenda (day, week and month), projects, activity list and editor screens, reminder status banner, ViewModels, type-safe navigation, dependency graph | ✅ M5 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
-| `:core:domain` | Activity and recurrence models, agenda and conflict calculation, occurrence status, alert calculation and reconciliation | ✅ M5 |
+| `:core:domain` | Activity, project and recurrence models, project progress, agenda and conflict calculation, occurrence status, alert calculation and reconciliation | ✅ M5 |
 | `:core:data` | Room database with exported schemas and tested migrations, repository implementations, Hilt bindings | ✅ M4 |
 | `:core:scheduling` | Exact or inexact alarm scheduling, reminder notifications, boot and time-change receivers, periodic safety check | ✅ M5 |
 
@@ -136,12 +141,12 @@ flowchart TD
 7. **Occurrence status is an exception, not a copy.** Marking one occurrence as done or skipped stores a single row
    keyed by activity and date (schema v2). *Pending* is the absence of a row, so the table stays small and deleting an
    activity cascades. Skipped occurrences do not count as overlaps. The v1→v2 auto-migration is covered by a
-   `MigrationTestHelper` test against the committed schemas.
+   `MigrationTestHelper` test against the committed schemas, like every later migration.
 8. **The timeline layout is a pure function.** `layoutDay` clips each block to the day in wall-clock minutes and
    assigns columns: overlapping blocks form a group that shares one column count, and each block takes the leftmost
    free column. The day view puts a group's blocks side by side; a week column is too narrow for that, so there each
-   overlapping block is indented and drawn over the one before it, keeping its title readable. It is unit-tested apart from Compose, which only turns minutes into dp. Activity colors are stored as
-   stable codes (schema v3, auto-migrated with `teal` as the default) and mapped to light and dark tones whose text
+   overlapping block is indented and drawn over the one before it, keeping its title readable. It is unit-tested
+   apart from Compose, which only turns minutes into dp. Activity colors are stored as stable codes (schema v3, auto-migrated with `teal` as the default) and mapped to light and dark tones whose text
    contrast is checked by a test to be at least 7:1.
 9. **Self-updates from GitHub Releases, verified before install.** Without Google Play, the app updates itself:
    `CheckForUpdate` asks the GitHub API for the latest release at most once a day (and only while the user allows
@@ -150,9 +155,14 @@ flowchart TD
    higher version code, and signed with the installed app's key. It is installed through a `PackageInstaller`
    session, and Android asks the user to confirm. Debug builds (different package and key) never update
    themselves.
-10. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+10. **A project task is an activity that happens once.** Rather than a second kind of calendar item, a task is an
+   `Activity` with the `Once` rule and a `projectId` (schema v4, with a cascading foreign key). The agenda,
+   conflicts, reminders and done/skipped statuses all work for tasks unchanged. A task always takes its project's
+   color, applied when the agenda is built, so recoloring a project needs no update of its tasks. Skipped tasks
+   leave the progress count, so dropping a step never makes a project look stuck.
+11. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-11. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+12. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -299,9 +309,10 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M7 — Colors & day timeline** | A color per activity, 24-hour day timeline with side-by-side overlaps and a now-line → **v0.2.0** | ✅ Done |
 | **In-app updates** | Check GitHub Releases once a day, download, verify and install from inside the app; settings screen → **v0.3.0** | ✅ Done |
 | **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day → **v0.4.0** | ✅ Done |
-| **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | Planned |
-
-Planned after the MVP: home-screen widget, streaks and stats, local export and import.
+| **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | ✅ Done |
+| **M10 — Streaks & stats** | Current and best streak per activity, completion rate over recent weeks | Planned |
+| **M11 — Widget** | Home-screen widget with today's next blocks | Planned |
+| **M12 — Export & import** | Back up everything to a local JSON file and restore it | Planned |
 
 ## License
 
