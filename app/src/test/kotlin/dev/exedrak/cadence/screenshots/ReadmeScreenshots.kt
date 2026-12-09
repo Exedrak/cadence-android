@@ -28,6 +28,9 @@ import dev.exedrak.cadence.feature.agenda.AgendaMode
 import dev.exedrak.cadence.feature.agenda.AgendaScreen
 import dev.exedrak.cadence.feature.agenda.AgendaSelection
 import dev.exedrak.cadence.feature.agenda.AgendaUiState
+import dev.exedrak.cadence.feature.backup.BackupProgress
+import dev.exedrak.cadence.feature.backup.BackupSection
+import dev.exedrak.cadence.feature.backup.BackupUiState
 import dev.exedrak.cadence.feature.editor.ActivityEditorScreen
 import dev.exedrak.cadence.feature.editor.ActivityForm
 import dev.exedrak.cadence.feature.editor.EditorUiState
@@ -131,9 +134,17 @@ class ReadmeScreenshots {
     fun settings() =
         capture("settings", darkTheme = false) {
             SettingsScreen(
-                UpdateUiState(supported = true, installedVersion = "0.3.0", available = settingsUpdate),
+                UpdateUiState(supported = true, installedVersion = "0.4.0", available = settingsUpdate),
                 {},
                 {},
+                backup = {
+                    BackupSection(
+                        BackupUiState(BackupProgress.Exported),
+                        onExport = {},
+                        onPickRestore = {},
+                        onEvent = {},
+                    )
+                },
             )
         }
 
@@ -193,11 +204,11 @@ class ReadmeScreenshots {
         val now: LocalDateTime = today.atTime(9, 40)
         val settingsUpdate =
             AvailableUpdate(
-                version = AppVersion(0, 4, 0),
-                downloadUrl = "https://github.com/Exedrak/cadence-android/releases/download/v0.4.0/app-release.apk",
+                version = AppVersion(0, 5, 0),
+                downloadUrl = "https://github.com/Exedrak/cadence-android/releases/download/v0.5.0/app-release.apk",
                 sizeBytes = 2_300_000,
                 sha256 = null,
-                notes = "### Added\n\n- Week timeline in seven columns.\n- Month view that opens a day.",
+                notes = "### Added\n\n- Projects with tasks and progress.\n- Streaks, stats and a home-screen widget.",
             )
         val weekdays =
             setOf(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY)

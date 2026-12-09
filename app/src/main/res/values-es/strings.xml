@@ -225,4 +225,29 @@
     <string name="widget_empty">Nada más planeado para hoy</string>
     <string name="widget_description">Tus próximos bloques de hoy</string>
     <string name="widget_time_range">%1$s – %2$s</string>
+
+    <!-- Backup -->
+    <string name="settings_section_backup">Copia de seguridad</string>
+    <string name="backup_export">Guardar en un archivo</string>
+    <string name="backup_export_body">Guarda tus actividades, proyectos e historial en un archivo JSON que eliges. Nada sale de tu teléfono a menos que muevas el archivo.</string>
+    <string name="backup_restore">Restaurar desde un archivo</string>
+    <string name="backup_restore_body">Reemplaza todo lo que hay en Cadence por una copia de seguridad.</string>
+    <string name="backup_restore_confirm_title">¿Reemplazar todo?</string>
+    <string name="backup_restore_confirm_body">Tus actividades, proyectos e historial actuales se reemplazarán por los de la copia. No se puede deshacer.</string>
+    <string name="backup_restore_confirm">Reemplazar</string>
+    <string name="backup_working">Procesando…</string>
+    <string name="backup_exported">Copia guardada.</string>
+    <string name="backup_not_a_backup">Ese archivo no es una copia de Cadence o está dañado. No se cambió nada.</string>
+    <string name="backup_newer_version">Esa copia la hizo una versión más nueva de Cadence. Actualiza la app primero. No se cambió nada.</string>
+    <string name="backup_file_failed">No se pudo usar ese archivo. Prueba con otra ubicación.</string>
+    <plurals name="backup_restored">
+        <item quantity="one">Se restauró %1$d actividad y %2$s.</item>
+        <item quantity="many">Se restauraron %1$d actividades y %2$s.</item>
+        <item quantity="other">Se restauraron %1$d actividades y %2$s.</item>
+    </plurals>
+    <plurals name="backup_restored_projects">
+        <item quantity="one">%d proyecto</item>
+        <item quantity="many">%d proyectos</item>
+        <item quantity="other">%d proyectos</item>
+    </plurals>
 </resources>

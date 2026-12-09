@@ -224,4 +224,27 @@
     <string name="widget_empty">Nothing else planned today</string>
     <string name="widget_description">Your next blocks today</string>
     <string name="widget_time_range">%1$s – %2$s</string>
+
+    <!-- Backup -->
+    <string name="settings_section_backup">Backup</string>
+    <string name="backup_export">Back up to a file</string>
+    <string name="backup_export_body">Saves your activities, projects and history as a JSON file you choose. Nothing leaves your phone unless you move the file.</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_restore_body">Replaces everything in Cadence with a backup.</string>
+    <string name="backup_restore_confirm_title">Replace everything?</string>
+    <string name="backup_restore_confirm_body">Your current activities, projects and history will be replaced by the backup’s. This can’t be undone.</string>
+    <string name="backup_restore_confirm">Replace</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_exported">Backup saved.</string>
+    <string name="backup_not_a_backup">That file isn’t a Cadence backup, or it’s damaged. Nothing was changed.</string>
+    <string name="backup_newer_version">That backup was made by a newer version of Cadence. Update the app first. Nothing was changed.</string>
+    <string name="backup_file_failed">Couldn’t use that file. Try another location.</string>
+    <plurals name="backup_restored">
+        <item quantity="one">Restored %1$d activity and %2$s.</item>
+        <item quantity="other">Restored %1$d activities and %2$s.</item>
+    </plurals>
+    <plurals name="backup_restored_projects">
+        <item quantity="one">%d project</item>
+        <item quantity="other">%d projects</item>
+    </plurals>
 </resources>
