@@ -13,6 +13,8 @@ All notable changes to this project are documented here. The format follows
 - A Stats tab: how much you got done in the last 30 days, a chart of each of the last eight weeks, and each
   activity's current and best streak. Skipping a block on purpose never breaks a streak.
 - A home-screen widget with the blocks still ahead of you today, in their colors. Tap it to open Cadence.
+- Back up everything to a JSON file you choose, and restore it from Settings. A file that isn't a valid backup
+  changes nothing.
 
 ## [0.4.0] - 2026-12-08
 

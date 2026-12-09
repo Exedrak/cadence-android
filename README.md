@@ -49,7 +49,7 @@ It works without an account, a backend or a network connection. Your data stays 
 
 | Projects | Project (dark) | Stats | Activity editor | Activities (dark) | Settings |
 |---|---|---|---|---|---|
-| <img src="docs/screenshots/projects.png" width="200" alt="Two projects with their dates and progress bars"> | <img src="docs/screenshots/project_detail.png" width="200" alt="A project's tasks with check boxes, dates and times, in the dark theme"> | <img src="docs/screenshots/stats.png" width="200" alt="Stats: 86 % done over the last 30 days, a weekly bar chart and each activity's streak"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
+| <img src="docs/screenshots/projects.png" width="200" alt="Two projects with their dates and progress bars"> | <img src="docs/screenshots/project_detail.png" width="200" alt="A project's tasks with check boxes, dates and times, in the dark theme"> | <img src="docs/screenshots/stats.png" width="200" alt="Stats: 86 % done over the last 30 days, a weekly bar chart and each activity's streak"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check, an available version and backup to a file"> |
 
 The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
 composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
@@ -77,7 +77,7 @@ flowchart TD
 
 | Module | Responsibility | Status |
 |---|---|---|
-| `:app` | Entry point, agenda (day, week and month), projects, stats, home-screen widget, activity list and editor screens, reminder status banner, ViewModels, type-safe navigation, dependency graph | ✅ M5 |
+| `:app` | Entry point, agenda (day, week and month), projects, stats, home-screen widget, backup, activity list and editor screens, reminder status banner, ViewModels, type-safe navigation, dependency graph | ✅ M5 |
 | `:core:designsystem` | Theme (dynamic color + brand fallback), typography, shared components | ✅ M0 |
 | `:core:domain` | Activity, project and recurrence models, project progress, agenda and conflict calculation, occurrence status, alert calculation and reconciliation | ✅ M5 |
 | `:core:data` | Room database with exported schemas and tested migrations, repository implementations, Hilt bindings | ✅ M4 |
@@ -170,9 +170,14 @@ flowchart TD
    running and upcoming pending blocks, computed by the same `ObserveAgenda` as the app. It is redrawn whenever an
    activity, project or status changes, and every 30 minutes (the system minimum) so ended blocks drop off, with no
    alarm or background service of its own.
-13. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+13. **Backups are plain, versioned JSON that the user places.** Export writes every activity, project and status to
+   a file chosen through the system picker (Storage Access Framework), so the app needs no storage permission and
+   nothing leaves the phone unless the user moves the file. The format is independent of the Room schema, with ISO
+   dates and the same stable codes. Restoring validates the whole file through the domain models first, then
+   replaces everything in one transaction, so a damaged or newer-format file changes nothing.
+14. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-14. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+15. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -322,7 +327,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | ✅ Done |
 | **M10 — Streaks & stats** | Current and best streak per activity, completion rate over recent weeks | ✅ Done |
 | **M11 — Widget** | Home-screen widget with today's next blocks | ✅ Done |
-| **M12 — Export & import** | Back up everything to a local JSON file and restore it | Planned |
+| **M12 — Export & import** | Back up everything to a local JSON file and restore it | ✅ Done |
 
 ## License
 

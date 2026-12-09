@@ -17,6 +17,14 @@ internal abstract class ActivityDao {
     @Query("SELECT * FROM activities WHERE id = :id")
     abstract suspend fun get(id: Long): ActivityWithReminders?
 
+    @Transaction
+    @Query("SELECT * FROM activities ORDER BY id")
+    abstract suspend fun all(): List<ActivityWithReminders>
+
+    /** Deletes every activity; reminders and statuses go with them through the foreign-key cascade. */
+    @Query("DELETE FROM activities")
+    abstract suspend fun deleteAll()
+
     /** Returns the number of deleted rows; reminders are removed by the foreign-key cascade. */
     @Query("DELETE FROM activities WHERE id = :id")
     abstract suspend fun delete(id: Long): Int

@@ -1,5 +1,7 @@
 package dev.exedrak.cadence.feature.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,6 +46,9 @@ import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.core.designsystem.theme.CadenceTheme
 import dev.exedrak.cadence.core.domain.update.AvailableUpdate
 import dev.exedrak.cadence.core.update.UpdateProgress
+import dev.exedrak.cadence.feature.backup.BackupEvent
+import dev.exedrak.cadence.feature.backup.BackupSection
+import dev.exedrak.cadence.feature.backup.BackupViewModel
 import dev.exedrak.cadence.feature.update.UpdateEvent
 import dev.exedrak.cadence.feature.update.UpdateUiState
 import dev.exedrak.cadence.feature.update.UpdateViewModel
@@ -55,10 +60,40 @@ fun SettingsRoute(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: UpdateViewModel = hiltViewModel(),
+    backupViewModel: BackupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(state = state, onEvent = viewModel::onEvent, onBack = onBack, modifier = modifier)
+    val backupState by backupViewModel.uiState.collectAsStateWithLifecycle()
+    val exportLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(BACKUP_MIME_TYPE)) { uri ->
+            uri?.let { backupViewModel.onEvent(BackupEvent.Export(it)) }
+        }
+    val restoreLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            uri?.let { backupViewModel.onEvent(BackupEvent.RestorePicked(it)) }
+        }
+    SettingsScreen(
+        state = state,
+        onEvent = viewModel::onEvent,
+        onBack = onBack,
+        backup = {
+            BackupSection(
+                state = backupState,
+                onExport = { exportLauncher.launch(backupViewModel.suggestedFileName()) },
+                // Some file providers label JSON as plain text or binary, so those are offered too.
+                onPickRestore = {
+                    restoreLauncher.launch(
+                        arrayOf(BACKUP_MIME_TYPE, "text/plain", "application/octet-stream"),
+                    )
+                },
+                onEvent = backupViewModel::onEvent,
+            )
+        },
+        modifier = modifier,
+    )
 }
+
+private const val BACKUP_MIME_TYPE = "application/json"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,6 +102,7 @@ fun SettingsScreen(
     onEvent: (UpdateEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    backup: @Composable () -> Unit = {},
 ) {
     Scaffold(
         modifier = modifier,
@@ -85,19 +121,7 @@ fun SettingsScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-            Text(
-                stringResource(R.string.settings_section_updates),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier =
-                    Modifier
-                        .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 16.dp,
-                            bottom = 4.dp,
-                        ).semantics { heading() },
-            )
+            SectionTitle(stringResource(R.string.settings_section_updates))
             if (state.supported) {
                 ListItem(
                     headlineContent = { Text(stringResource(R.string.settings_auto_check)) },
@@ -128,8 +152,20 @@ fun SettingsScreen(
             } else {
                 CheckNowRow(state.progress, onCheck = { onEvent(UpdateEvent.CheckNow) })
             }
+            SectionTitle(stringResource(R.string.settings_section_backup))
+            backup()
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
+    )
 }
 
 @Composable
