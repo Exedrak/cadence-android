@@ -5,6 +5,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Projects, in a new tab. A project has a name, a color and a start and end date, and breaks into tasks: one-off
+  blocks with a date, a time and optional reminders. Check tasks off in the project to fill its progress bar.
+- A project shows as a bar across its days in the day, week and month views. Tap it to open the project.
+
 ## [0.4.0] - 2026-12-08
 
 Installs over 0.3.0 and keeps your activities. If you have 0.3.0, the app offers this update itself.
