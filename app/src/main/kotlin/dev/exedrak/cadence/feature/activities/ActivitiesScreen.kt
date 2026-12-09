@@ -39,6 +39,7 @@ import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.ui.component.CenteredMessage
 import dev.exedrak.cadence.ui.format.scheduleSummary
 import java.time.DayOfWeek
 import java.time.Duration
@@ -147,29 +148,6 @@ private fun ActivityList(
                 modifier = Modifier.clickable { onOpenActivity(activity.id) },
             )
             HorizontalDivider()
-        }
-    }
-}
-
-@Composable
-private fun CenteredMessage(
-    title: String,
-    modifier: Modifier = Modifier,
-    body: String? = null,
-) {
-    Column(
-        modifier = modifier.fillMaxSize().padding(horizontal = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
-        if (body != null) {
-            Text(
-                text = body,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }

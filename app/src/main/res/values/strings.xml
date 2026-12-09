@@ -161,4 +161,35 @@
     <string name="update_failed_corrupt">The downloaded file was damaged, so it wasn’t installed. Try again.</string>
     <string name="update_failed_not_trusted">The downloaded file isn’t a valid Cadence update, so it wasn’t installed.</string>
     <string name="update_failed_install">Android couldn’t install the update. Try again later.</string>
+
+    <!-- Projects -->
+    <string name="nav_projects">Projects</string>
+    <string name="action_new_project">New project</string>
+    <string name="projects_load_failed">Couldn’t load your projects.</string>
+    <string name="projects_empty_title">No projects yet</string>
+    <string name="projects_empty_body">Tap “New project” to plan work that spans several days.</string>
+    <string name="projects_finished">Finished</string>
+    <string name="project_no_tasks">No tasks yet</string>
+    <string name="project_tasks_empty">No tasks yet. Add the steps of this project with “New task”.</string>
+    <string name="action_new_task">New task</string>
+    <string name="action_edit_project">Edit project</string>
+    <string name="task_editor_title_new">New task</string>
+    <string name="task_editor_title_edit">Edit task</string>
+    <string name="action_delete_task">Delete task</string>
+    <string name="task_of_project">Part of %s</string>
+    <string name="repeat_once">Once</string>
+    <string name="field_date">Date</string>
+    <string name="project_editor_title_new">New project</string>
+    <string name="project_editor_title_edit">Edit project</string>
+    <string name="field_project_name">Name</string>
+    <string name="action_delete_project">Delete project</string>
+    <string name="delete_project_confirm_title">Delete this project?</string>
+    <string name="delete_project_confirm_body">Its tasks and their reminders go with it. This can’t be undone.</string>
+    <string name="message_project_not_found">This project no longer exists.</string>
+    <string name="a11y_project_bar">Project %1$s, %2$s</string>
+    <string name="a11y_open_project">open project</string>
+    <plurals name="project_progress">
+        <item quantity="one">%1$d of %2$d task done</item>
+        <item quantity="other">%1$d of %2$d tasks done</item>
+    </plurals>
 </resources>

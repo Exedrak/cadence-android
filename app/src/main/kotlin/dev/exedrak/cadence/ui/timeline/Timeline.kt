@@ -53,6 +53,7 @@ import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.core.domain.agenda.AgendaEntry
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.Project
 import dev.exedrak.cadence.ui.color.BlockColors
 import dev.exedrak.cadence.ui.color.blockColors
 import dev.exedrak.cadence.ui.format.currentLocale
@@ -87,6 +88,8 @@ internal fun Timeline(
     onStatusChange: (AgendaEntry, OccurrenceStatus) -> Unit,
     modifier: Modifier = Modifier,
     onOpenDay: ((LocalDate) -> Unit)? = null,
+    projects: List<Project> = emptyList(),
+    onOpenProject: (Project) -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val slotsByColumn = remember(columns) { columns.map { layoutDay(it.entries, it.date) } }
@@ -113,6 +116,8 @@ internal fun Timeline(
 
     Column(modifier) {
         if (dense) DayHeaders(columns.map { it.date }, today, gutter, onOpenDay)
+        val spans = remember(projects, columns) { allDaySpans(projects, columns.map { it.date }) }
+        if (spans.isNotEmpty()) AllDayBars(spans, columns.size, gutter, TRACK_END_PADDING, onOpenProject)
         Box(Modifier.verticalScroll(scrollState).padding(contentPadding)) {
             BoxWithConstraints(
                 Modifier

@@ -31,8 +31,15 @@ class ActivitiesViewModel
         val uiState: StateFlow<ActivitiesUiState> =
             repository
                 .observeAll()
-                .map<List<Activity>, ActivitiesUiState>(ActivitiesUiState::Loaded)
-                .catch { emit(ActivitiesUiState.LoadFailed) }
+                // Project tasks are listed in their project, not here.
+                .map<List<Activity>, ActivitiesUiState> { all ->
+                    ActivitiesUiState.Loaded(
+                        all.filter {
+                            it.projectId ==
+                                null
+                        },
+                    )
+                }.catch { emit(ActivitiesUiState.LoadFailed) }
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), ActivitiesUiState.Loading)
 
         private companion object {

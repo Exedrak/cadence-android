@@ -83,8 +83,10 @@ fun intervalText(days: Int): String = pluralStringResource(R.plurals.every_n_day
 fun scheduleSummary(activity: Activity): String {
     val locale = currentLocale()
     val weekdays = rememberOrderedWeekdays()
+    val dateFormatter = rememberDateFormatter()
     val rule =
         when (val r = activity.schedule.rule) {
+            RecurrenceRule.Once -> dateFormatter.format(activity.schedule.startDate)
             RecurrenceRule.Daily -> stringResource(R.string.summary_daily)
             is RecurrenceRule.Weekly -> weekdays.filter { it in r.days }.joinToString { it.shortName(locale) }
             is RecurrenceRule.EveryNDays -> intervalText(r.interval)
@@ -124,4 +126,14 @@ fun relativeDayText(
         today.minusDays(1) -> stringResource(R.string.agenda_yesterday)
         else -> formatter.format(date)
     }
+}
+
+/** "Dec 7 – Dec 20", with years only when the range crosses one. */
+@Composable
+fun dateRangeText(
+    start: LocalDate,
+    end: LocalDate,
+): String {
+    val formatter = rememberSkeletonFormatter(if (start.year == end.year) "MMMd" else "yMMMd")
+    return stringResource(R.string.week_range, formatter.format(start), formatter.format(end))
 }

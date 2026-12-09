@@ -22,6 +22,10 @@ object CadenceIcons {
 
     @DrawableRes val Delete: Int = R.drawable.ic_delete
 
+    @DrawableRes val Edit: Int = R.drawable.ic_edit
+
+    @DrawableRes val Folder: Int = R.drawable.ic_folder
+
     @DrawableRes val List: Int = R.drawable.ic_list
 
     @DrawableRes val Remove: Int = R.drawable.ic_remove
