@@ -192,4 +192,29 @@
         <item quantity="one">%1$d of %2$d task done</item>
         <item quantity="other">%1$d of %2$d tasks done</item>
     </plurals>
+
+    <!-- Stats -->
+    <string name="nav_stats">Stats</string>
+    <string name="stats_load_failed">Couldn’t load your stats.</string>
+    <string name="stats_empty_title">No stats yet</string>
+    <string name="stats_empty_body">Add a recurring activity and mark it as done to see your streaks here.</string>
+    <string name="stats_streaks">Streaks</string>
+    <string name="stats_weekly_title">Done each week</string>
+    <string name="stats_nothing_due">Nothing was due yet</string>
+    <string name="stats_no_data">nothing due</string>
+    <string name="stats_week_value">week of %1$s, %2$s</string>
+    <string name="stats_streak_line">%1$s · best %2$d</string>
+    <string name="stats_percent">%d%%</string>
+    <plurals name="stats_recent_title">
+        <item quantity="one">Last %d day</item>
+        <item quantity="other">Last %d days</item>
+    </plurals>
+    <plurals name="stats_done_of_due">
+        <item quantity="one">%1$d of %2$d done</item>
+        <item quantity="other">%1$d of %2$d done</item>
+    </plurals>
+    <plurals name="stats_streak">
+        <item quantity="one">Streak of %d</item>
+        <item quantity="other">Streak of %d</item>
+    </plurals>
 </resources>
