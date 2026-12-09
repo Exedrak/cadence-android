@@ -49,6 +49,7 @@ import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.ProjectId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
@@ -71,6 +72,7 @@ import java.time.temporal.ChronoUnit
 fun AgendaRoute(
     onCreateActivity: () -> Unit,
     onEditActivity: (ActivityId) -> Unit,
+    onOpenProject: (ProjectId) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: AgendaViewModel = hiltViewModel(),
 ) {
@@ -92,6 +94,7 @@ fun AgendaRoute(
         onCreateActivity = onCreateActivity,
         onEditActivity = onEditActivity,
         modifier = modifier,
+        onOpenProject = onOpenProject,
         now = now,
         snackbarHostState = snackbarHostState,
         banner = {
@@ -111,6 +114,7 @@ fun AgendaScreen(
     onCreateActivity: () -> Unit,
     onEditActivity: (ActivityId) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenProject: (ProjectId) -> Unit = {},
     now: LocalDateTime? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     banner: @Composable () -> Unit = {},
@@ -189,12 +193,14 @@ fun AgendaScreen(
                         days = state.days,
                         today = state.today,
                         onOpenDay = onOpenDay,
+                        projects = state.projects,
                         contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 88.dp),
                     )
                 }
 
                 else -> {
-                    if (state.selection.mode == AgendaMode.DAY && state.days.all { it.entries.isEmpty() }) {
+                    val nothingPlanned = state.days.all { it.entries.isEmpty() } && state.projects.isEmpty()
+                    if (state.selection.mode == AgendaMode.DAY && nothingPlanned) {
                         EmptyDayText(Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                     }
                     Timeline(
@@ -204,6 +210,8 @@ fun AgendaScreen(
                         onOpen = onOpen,
                         onStatusChange = onStatusChange,
                         onOpenDay = onOpenDay.takeIf { state.selection.mode == AgendaMode.WEEK },
+                        projects = state.projects,
+                        onOpenProject = { onOpenProject(it.id) },
                         // Room below the content for the floating button.
                         contentPadding = PaddingValues(top = 8.dp, bottom = 88.dp),
                     )

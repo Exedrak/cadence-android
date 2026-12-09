@@ -8,6 +8,7 @@ import dev.exedrak.cadence.core.domain.agenda.AgendaEntry
 import dev.exedrak.cadence.core.domain.agenda.ObserveAgenda
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.Project
 import dev.exedrak.cadence.core.domain.repository.OccurrenceStatusRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -108,6 +109,8 @@ data class AgendaUiState(
     val selection: AgendaSelection,
     val today: LocalDate,
     val days: List<AgendaDay> = emptyList(),
+    /** Projects whose dates overlap the period, drawn as all-day bars. */
+    val projects: List<Project> = emptyList(),
     val isLoading: Boolean = true,
     val message: AgendaMessage? = null,
 ) {
@@ -141,9 +144,10 @@ class AgendaViewModel
                 val from = current.firstDay(weekFields)
                 val to = current.lastDay(weekFields)
                 observeAgenda(from, to, zone)
-                    .map { entries -> Content(current, groupByDay(entries, from, to), failed = false) }
-                    .onStart { emit(Content(current, days = null, failed = false)) }
-                    .catch { emit(Content(current, days = emptyList(), failed = true)) }
+                    .map { agenda ->
+                        Content(current, groupByDay(agenda.entries, from, to), agenda.projects, failed = false)
+                    }.onStart { emit(Content(current, days = null, projects = emptyList(), failed = false)) }
+                    .catch { emit(Content(current, days = emptyList(), projects = emptyList(), failed = true)) }
             }
 
         val uiState: StateFlow<AgendaUiState> =
@@ -152,6 +156,7 @@ class AgendaViewModel
                     selection = content.selection,
                     today = today,
                     days = content.days.orEmpty(),
+                    projects = content.projects,
                     isLoading = content.days == null,
                     message = message ?: AgendaMessage.LOAD_FAILED.takeIf { content.failed },
                 )
@@ -187,6 +192,7 @@ class AgendaViewModel
         private data class Content(
             val selection: AgendaSelection,
             val days: List<AgendaDay>?,
+            val projects: List<Project>,
             val failed: Boolean,
         )
 

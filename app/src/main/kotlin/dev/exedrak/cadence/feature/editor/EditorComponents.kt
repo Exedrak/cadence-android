@@ -1,18 +1,29 @@
 package dev.exedrak.cadence.feature.editor
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,15 +31,25 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
+import dev.exedrak.cadence.core.domain.model.ActivityColor
+import dev.exedrak.cadence.ui.color.blockColors
+import dev.exedrak.cadence.ui.color.nameRes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -165,11 +186,13 @@ internal fun DatePickerModal(
 internal fun DeleteConfirmationDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.delete_confirm_title),
+    body: String = stringResource(R.string.delete_confirm_body),
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.delete_confirm_title)) },
-        text = { Text(stringResource(R.string.delete_confirm_body)) },
+        title = { Text(title) },
+        text = { Text(body) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
@@ -177,6 +200,105 @@ internal fun DeleteConfirmationDialog(
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ColorSection(
+    selected: ActivityColor,
+    onSelect: (ActivityColor) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionHeader(stringResource(R.string.section_color))
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.selectableGroup(),
+        ) {
+            ActivityColor.entries.forEach { color ->
+                ColorSwatch(
+                    color = color,
+                    selected = color == selected,
+                    onSelect = { onSelect(color) },
+                )
+            }
+        }
+    }
+}
+
+/** A 48 dp touch target with a filled circle; the selected one shows a check mark. */
+@Composable
+private fun ColorSwatch(
+    color: ActivityColor,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val colors = color.blockColors()
+    val name = stringResource(color.nameRes())
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier =
+            Modifier
+                .size(48.dp)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
+                .semantics { contentDescription = name },
+    ) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier =
+                Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(colors.accent)
+                    .then(
+                        if (selected) {
+                            Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    ),
+        ) {
+            if (selected) {
+                Icon(
+                    painterResource(CadenceIcons.Check),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun DeleteButton(
+    label: String,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier,
+    confirmTitle: String = stringResource(R.string.delete_confirm_title),
+    confirmBody: String = stringResource(R.string.delete_confirm_body),
+) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    OutlinedButton(
+        onClick = { confirming = true },
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Icon(painterResource(CadenceIcons.Delete), contentDescription = null)
+        Text(label, modifier = Modifier.padding(start = 8.dp))
+    }
+    if (confirming) {
+        DeleteConfirmationDialog(
+            title = confirmTitle,
+            body = confirmBody,
+            onConfirm = {
+                confirming = false
+                onDelete()
+            },
+            onDismiss = { confirming = false },
+        )
+    }
 }
 
 internal fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

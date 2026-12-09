@@ -84,6 +84,9 @@ import java.time.LocalDate
 
 private val DURATION_PRESETS = listOf(15, 30, 45, 60, 90)
 
+/** The choices for a standalone activity; [RepeatKind.ONCE] is reserved for project tasks. */
+private val RECURRING_KINDS = RepeatKind.entries - RepeatKind.ONCE
+
 @Composable
 fun ActivityEditorRoute(
     onClose: () -> Unit,
@@ -137,7 +140,14 @@ fun ActivityEditorScreen(
             TopAppBar(
                 title = {
                     Text(
-                        stringResource(if (state.isNew) R.string.editor_title_new else R.string.editor_title_edit),
+                        stringResource(
+                            when {
+                                state.form.isTask && state.isNew -> R.string.task_editor_title_new
+                                state.form.isTask -> R.string.task_editor_title_edit
+                                state.isNew -> R.string.editor_title_new
+                                else -> R.string.editor_title_edit
+                            },
+                        ),
                     )
                 },
                 navigationIcon = {
@@ -187,12 +197,24 @@ private fun EditorForm(
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         TitleField(state.form.title, state.errors, onEvent)
-        ColorSection(state.form.color, onEvent)
-        RepeatSection(state.form, state.errors, onEvent)
+        state.projectName?.let { ProjectLine(it) }
+        // A task takes its project's color and happens once, so it has neither a color nor a repeat choice.
+        if (!state.form.isTask) {
+            ColorSection(state.form.color, onSelect = { onEvent(EditorEvent.ColorSelected(it)) })
+            RepeatSection(state.form, state.errors, onEvent)
+        }
         TimeBlockSection(state.form, onEvent)
         DatesSection(state.form, state.errors, onEvent)
         RemindersSection(state.form, onEvent)
-        if (!state.isNew) DeleteButton(onDelete = { onEvent(EditorEvent.Delete) })
+        if (!state.isNew) {
+            DeleteButton(
+                label =
+                    stringResource(
+                        if (state.form.isTask) R.string.action_delete_task else R.string.action_delete_activity,
+                    ),
+                onDelete = { onEvent(EditorEvent.Delete) },
+            )
+        }
     }
 }
 
@@ -246,16 +268,16 @@ private fun RepeatSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.section_repeat))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            RepeatKind.entries.forEachIndexed { index, kind ->
+            RECURRING_KINDS.forEachIndexed { index, kind ->
                 SegmentedButton(
                     selected = form.repeat == kind,
                     onClick = { onEvent(EditorEvent.RepeatChanged(kind)) },
-                    shape = SegmentedButtonDefaults.itemShape(index, RepeatKind.entries.size),
+                    shape = SegmentedButtonDefaults.itemShape(index, RECURRING_KINDS.size),
                 ) { Text(stringResource(kind.labelRes())) }
             }
         }
         when (form.repeat) {
-            RepeatKind.DAILY -> {
+            RepeatKind.ONCE, RepeatKind.DAILY -> {
                 Unit
             }
 
@@ -356,37 +378,22 @@ private fun DatesSection(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionHeader(stringResource(R.string.section_dates))
         PickerRow(
-            label = stringResource(R.string.field_starts_on),
+            label =
+                stringResource(
+                    if (form.repeat ==
+                        RepeatKind.ONCE
+                    ) {
+                        R.string.field_date
+                    } else {
+                        R.string.field_starts_on
+                    },
+                ),
             value = dateFormatter.format(form.startDate),
             onClick = { editing = DateField.START },
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(stringResource(R.string.field_has_end_date), style = MaterialTheme.typography.bodyLarge)
-            Switch(
-                checked = form.endDate != null,
-                onCheckedChange = { enabled ->
-                    onEvent(EditorEvent.EndDateChanged(if (enabled) form.startDate.plusMonths(1) else null))
-                },
-            )
-        }
-        form.endDate?.let { endDate ->
-            PickerRow(
-                label = stringResource(R.string.field_ends_on),
-                value = dateFormatter.format(endDate),
-                onClick = { editing = DateField.END },
-                error =
-                    if (FormError.END_BEFORE_START in
-                        errors
-                    ) {
-                        stringResource(R.string.error_end_before_start)
-                    } else {
-                        null
-                    },
-            )
+        // A one-off task has a single date.
+        if (form.repeat != RepeatKind.ONCE) {
+            EndDateFields(form, errors, onEditEnd = { editing = DateField.END }, onEvent = onEvent)
         }
     }
 
@@ -410,6 +417,46 @@ private fun DatesSection(
     }
 }
 
+@Composable
+private fun EndDateFields(
+    form: ActivityForm,
+    errors: Set<FormError>,
+    onEditEnd: () -> Unit,
+    onEvent: (EditorEvent) -> Unit,
+) {
+    val dateFormatter = rememberDateFormatter()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(stringResource(R.string.field_has_end_date), style = MaterialTheme.typography.bodyLarge)
+            Switch(
+                checked = form.endDate != null,
+                onCheckedChange = { enabled ->
+                    onEvent(EditorEvent.EndDateChanged(if (enabled) form.startDate.plusMonths(1) else null))
+                },
+            )
+        }
+        form.endDate?.let { endDate ->
+            PickerRow(
+                label = stringResource(R.string.field_ends_on),
+                value = dateFormatter.format(endDate),
+                onClick = onEditEnd,
+                error =
+                    if (FormError.END_BEFORE_START in
+                        errors
+                    ) {
+                        stringResource(R.string.error_end_before_start)
+                    } else {
+                        null
+                    },
+            )
+        }
+    }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RemindersSection(
@@ -430,98 +477,18 @@ private fun RemindersSection(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColorSection(
-    selected: ActivityColor,
-    onEvent: (EditorEvent) -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionHeader(stringResource(R.string.section_color))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.selectableGroup(),
-        ) {
-            ActivityColor.entries.forEach { color ->
-                ColorSwatch(
-                    color = color,
-                    selected = color == selected,
-                    onSelect = { onEvent(EditorEvent.ColorSelected(color)) },
-                )
-            }
-        }
-    }
-}
-
-/** A 48 dp touch target with a filled circle; the selected one shows a check mark. */
-@Composable
-private fun ColorSwatch(
-    color: ActivityColor,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
-    val colors = color.blockColors()
-    val name = stringResource(color.nameRes())
-    Box(
-        contentAlignment = Alignment.Center,
-        modifier =
-            Modifier
-                .size(48.dp)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-                .semantics { contentDescription = name },
-    ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier =
-                Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(colors.accent)
-                    .then(
-                        if (selected) {
-                            Modifier.border(3.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
-                        } else {
-                            Modifier
-                        },
-                    ),
-        ) {
-            if (selected) {
-                Icon(
-                    painterResource(CadenceIcons.Check),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun DeleteButton(onDelete: () -> Unit) {
-    var confirming by rememberSaveable { mutableStateOf(false) }
-    OutlinedButton(
-        onClick = { confirming = true },
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Icon(painterResource(CadenceIcons.Delete), contentDescription = null)
-        Text(stringResource(R.string.action_delete_activity), modifier = Modifier.padding(start = 8.dp))
-    }
-    if (confirming) {
-        DeleteConfirmationDialog(
-            onConfirm = {
-                confirming = false
-                onDelete()
-            },
-            onDismiss = { confirming = false },
-        )
-    }
+private fun ProjectLine(name: String) {
+    Text(
+        text = stringResource(R.string.task_of_project, name),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 private fun RepeatKind.labelRes(): Int =
     when (this) {
+        RepeatKind.ONCE -> R.string.repeat_once
         RepeatKind.DAILY -> R.string.repeat_daily
         RepeatKind.WEEKLY -> R.string.repeat_weekly
         RepeatKind.EVERY_N_DAYS -> R.string.repeat_every_n_days

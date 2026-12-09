@@ -158,4 +158,36 @@
     <string name="update_failed_corrupt">El archivo descargado llegó dañado, así que no se instaló. Inténtalo de nuevo.</string>
     <string name="update_failed_not_trusted">El archivo descargado no es una actualización válida de Cadence, así que no se instaló.</string>
     <string name="update_failed_install">Android no pudo instalar la actualización. Inténtalo más tarde.</string>
+
+    <!-- Projects -->
+    <string name="nav_projects">Proyectos</string>
+    <string name="action_new_project">Nuevo proyecto</string>
+    <string name="projects_load_failed">No se pudieron cargar tus proyectos.</string>
+    <string name="projects_empty_title">Aún no hay proyectos</string>
+    <string name="projects_empty_body">Toca “Nuevo proyecto” para planear un trabajo de varios días.</string>
+    <string name="projects_finished">Terminados</string>
+    <string name="project_no_tasks">Sin tareas todavía</string>
+    <string name="project_tasks_empty">Sin tareas todavía. Agrega los pasos de este proyecto con “Nueva tarea”.</string>
+    <string name="action_new_task">Nueva tarea</string>
+    <string name="action_edit_project">Editar proyecto</string>
+    <string name="task_editor_title_new">Nueva tarea</string>
+    <string name="task_editor_title_edit">Editar tarea</string>
+    <string name="action_delete_task">Eliminar tarea</string>
+    <string name="task_of_project">Parte de %s</string>
+    <string name="repeat_once">Una vez</string>
+    <string name="field_date">Fecha</string>
+    <string name="project_editor_title_new">Nuevo proyecto</string>
+    <string name="project_editor_title_edit">Editar proyecto</string>
+    <string name="field_project_name">Nombre</string>
+    <string name="action_delete_project">Eliminar proyecto</string>
+    <string name="delete_project_confirm_title">¿Eliminar este proyecto?</string>
+    <string name="delete_project_confirm_body">También se eliminan sus tareas y recordatorios. No se puede deshacer.</string>
+    <string name="message_project_not_found">Este proyecto ya no existe.</string>
+    <string name="a11y_project_bar">Proyecto %1$s, %2$s</string>
+    <string name="a11y_open_project">abrir proyecto</string>
+    <plurals name="project_progress">
+        <item quantity="one">%1$d de %2$d tarea hecha</item>
+        <item quantity="many">%1$d de %2$d tareas hechas</item>
+        <item quantity="other">%1$d de %2$d tareas hechas</item>
+    </plurals>
 </resources>

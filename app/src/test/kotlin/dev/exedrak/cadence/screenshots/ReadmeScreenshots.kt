@@ -11,10 +11,13 @@ import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityId
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.Project
+import dev.exedrak.cadence.core.domain.model.ProjectId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
+import dev.exedrak.cadence.core.domain.project.projectOverviews
 import dev.exedrak.cadence.core.domain.update.AppVersion
 import dev.exedrak.cadence.core.domain.update.AvailableUpdate
 import dev.exedrak.cadence.feature.activities.ActivitiesScreen
@@ -27,6 +30,10 @@ import dev.exedrak.cadence.feature.agenda.AgendaUiState
 import dev.exedrak.cadence.feature.editor.ActivityEditorScreen
 import dev.exedrak.cadence.feature.editor.ActivityForm
 import dev.exedrak.cadence.feature.editor.EditorUiState
+import dev.exedrak.cadence.feature.projects.ProjectDetailScreen
+import dev.exedrak.cadence.feature.projects.ProjectDetailUiState
+import dev.exedrak.cadence.feature.projects.ProjectsScreen
+import dev.exedrak.cadence.feature.projects.ProjectsUiState
 import dev.exedrak.cadence.feature.settings.SettingsScreen
 import dev.exedrak.cadence.feature.update.UpdateUiState
 import org.junit.Assume.assumeTrue
@@ -88,6 +95,18 @@ class ReadmeScreenshots {
         capture("agenda_month", darkTheme = false) { AgendaScreen(periodState(AgendaMode.MONTH), {}, {}, {}) }
 
     @Test
+    fun projects() =
+        capture("projects", darkTheme = false) {
+            ProjectsScreen(ProjectsUiState.Loaded(overviews, emptyList()), {}, {})
+        }
+
+    @Test
+    fun projectDetail() =
+        capture("project_detail", darkTheme = true) {
+            ProjectDetailScreen(ProjectDetailUiState.Loaded(overviews.first()), {}, {}, {}, {}, {})
+        }
+
+    @Test
     fun editor() =
         capture("editor", darkTheme = false) {
             ActivityEditorScreen(EditorUiState(form = ActivityForm.from(planning), isNew = false), {}, {})
@@ -121,11 +140,12 @@ class ReadmeScreenshots {
 
     private fun dayState(): AgendaUiState {
         val statuses = mapOf(OccurrenceKey(workout.id, today) to OccurrenceStatus.DONE)
-        val entries = buildAgenda(activities, statuses, today, today, zone)
+        val entries = buildAgenda(activities + tasks, statuses, today, today, zone)
         return AgendaUiState(
             selection = AgendaSelection(AgendaMode.DAY, today),
             today = today,
             days = listOf(AgendaDay(today, entries)),
+            projects = projects.filter { it.isActiveOn(today) },
             isLoading = false,
         )
     }
@@ -139,13 +159,23 @@ class ReadmeScreenshots {
                 .map { date ->
                     val statuses =
                         if (date.isBefore(today)) {
-                            activities.associate { OccurrenceKey(it.id, date) to OccurrenceStatus.DONE }
+                            (activities + tasks).associate { OccurrenceKey(it.id, date) to OccurrenceStatus.DONE }
                         } else {
                             emptyMap()
                         }
-                    AgendaDay(date, buildAgenda(activities, statuses, date, date, zone))
+                    AgendaDay(date, buildAgenda(activities + tasks, statuses, date, date, zone))
                 }.toList()
-        return AgendaUiState(selection = selection, today = today, days = days, isLoading = false)
+        return AgendaUiState(
+            selection = selection,
+            today = today,
+            days = days,
+            projects =
+                projects.filter {
+                    !it.endDate.isBefore(days.first().date) &&
+                        !it.startDate.isAfter(days.last().date)
+                },
+            isLoading = false,
+        )
     }
 
     private companion object {
@@ -229,5 +259,36 @@ class ReadmeScreenshots {
                 ActivityColor.PINK,
             )
         val activities = listOf(workout, planning, standup, review, reading)
+
+        val launch = Project(ProjectId(1), "Portfolio launch", ActivityColor.RED, today.minusDays(2), today.plusDays(9))
+        val move = Project(ProjectId(2), "Move apartment", ActivityColor.AMBER, today.plusDays(10), today.plusDays(25))
+
+        fun task(
+            id: Long,
+            title: String,
+            date: LocalDate,
+            start: LocalTime,
+            minutes: Long,
+            project: Project = launch,
+        ) = Activity(
+            ActivityId(id),
+            title,
+            Schedule(RecurrenceRule.Once, date),
+            TimeBox(start, Duration.ofMinutes(minutes)),
+            color = project.color,
+            projectId = project.id,
+        )
+
+        val tasks =
+            listOf(
+                task(20, "Write case study", today.minusDays(1), LocalTime.of(14, 0), 90),
+                task(21, "Record demo video", today, LocalTime.of(15, 0), 60),
+                task(22, "Publish release notes", today.plusDays(2), LocalTime.of(16, 0), 45),
+                task(23, "Share with recruiters", today.plusDays(7), LocalTime.of(12, 0), 30),
+                task(30, "Pack the books", today.plusDays(12), LocalTime.of(18, 0), 60, move),
+            )
+        val doneTasks = mapOf(OccurrenceKey(ActivityId(20), today.minusDays(1)) to OccurrenceStatus.DONE)
+        val projects = listOf(launch, move)
+        val overviews = projectOverviews(projects, tasks, doneTasks)
     }
 }

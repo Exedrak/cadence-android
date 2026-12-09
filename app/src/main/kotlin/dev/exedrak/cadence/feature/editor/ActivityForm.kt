@@ -3,6 +3,8 @@ package dev.exedrak.cadence.feature.editor
 import dev.exedrak.cadence.core.domain.model.Activity
 import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
+import dev.exedrak.cadence.core.domain.model.Project
+import dev.exedrak.cadence.core.domain.model.ProjectId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.ReminderOffset
 import dev.exedrak.cadence.core.domain.model.Schedule
@@ -12,8 +14,8 @@ import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** How the user wants an activity to repeat; maps 1:1 to a [RecurrenceRule]. */
-enum class RepeatKind { DAILY, WEEKLY, EVERY_N_DAYS }
+/** How the user wants an activity to repeat; maps 1:1 to a [RecurrenceRule]. Only project tasks use [ONCE]. */
+enum class RepeatKind { ONCE, DAILY, WEEKLY, EVERY_N_DAYS }
 
 /** A user-correctable problem in the form, shown next to the field it belongs to. */
 enum class FormError { BLANK_TITLE, TITLE_TOO_LONG, NO_WEEKDAY, END_BEFORE_START }
@@ -46,7 +48,11 @@ data class ActivityForm(
     val durationMinutes: Int = DEFAULT_DURATION_MINUTES,
     val reminderMinutes: Set<Int> = setOf(0),
     val color: ActivityColor = ActivityColor.DEFAULT,
+    /** Set for a task of a project; the task then happens once and takes the project's color. */
+    val projectId: ProjectId? = null,
 ) {
+    val isTask: Boolean get() = projectId != null
+
     fun withIntervalDays(days: Int): ActivityForm =
         copy(intervalDays = days.coerceIn(MIN_INTERVAL_DAYS, RecurrenceRule.EveryNDays.MAX_INTERVAL))
 
@@ -73,7 +79,9 @@ data class ActivityForm(
                 if (trimmed.isEmpty()) add(FormError.BLANK_TITLE)
                 if (trimmed.length > Activity.MAX_TITLE_LENGTH) add(FormError.TITLE_TOO_LONG)
                 if (repeat == RepeatKind.WEEKLY && weekdays.isEmpty()) add(FormError.NO_WEEKDAY)
-                if (endDate != null && endDate.isBefore(startDate)) add(FormError.END_BEFORE_START)
+                if (repeat != RepeatKind.ONCE && endDate != null && endDate.isBefore(startDate)) {
+                    add(FormError.END_BEFORE_START)
+                }
             }
         return if (errors.isEmpty()) FormValidation.Valid(toDraft()) else FormValidation.Invalid(errors)
     }
@@ -81,14 +89,21 @@ data class ActivityForm(
     private fun toDraft(): ActivityDraft =
         ActivityDraft(
             title = title.trim(),
-            schedule = Schedule(rule = toRule(), startDate = startDate, endDate = endDate),
+            schedule =
+                Schedule(
+                    rule = toRule(),
+                    startDate = startDate,
+                    endDate = endDate.takeIf { repeat != RepeatKind.ONCE },
+                ),
             timeBox = TimeBox(start = startTime, duration = Duration.ofMinutes(durationMinutes.toLong())),
             reminders = reminderMinutes.mapTo(mutableSetOf()) { ReminderOffset.minutesBefore(it.toLong()) },
             color = color,
+            projectId = projectId,
         )
 
     private fun toRule(): RecurrenceRule =
         when (repeat) {
+            RepeatKind.ONCE -> RecurrenceRule.Once
             RepeatKind.DAILY -> RecurrenceRule.Daily
             RepeatKind.WEEKLY -> RecurrenceRule.Weekly(weekdays)
             RepeatKind.EVERY_N_DAYS -> RecurrenceRule.EveryNDays(intervalDays)
@@ -112,6 +127,18 @@ data class ActivityForm(
             color: ActivityColor = ActivityColor.DEFAULT,
         ): ActivityForm = ActivityForm(startDate = today, color = color)
 
+        /** A blank one-off task of [project], on [today] if the project is running, otherwise on its first day. */
+        fun newTask(
+            project: Project,
+            today: LocalDate,
+        ): ActivityForm =
+            ActivityForm(
+                repeat = RepeatKind.ONCE,
+                startDate = today.coerceIn(project.startDate, project.endDate),
+                color = project.color,
+                projectId = project.id,
+            )
+
         /** A form pre-filled with an existing [activity]. */
         fun from(activity: Activity): ActivityForm {
             val rule = activity.schedule.rule
@@ -119,6 +146,7 @@ data class ActivityForm(
                 title = activity.title,
                 repeat =
                     when (rule) {
+                        RecurrenceRule.Once -> RepeatKind.ONCE
                         RecurrenceRule.Daily -> RepeatKind.DAILY
                         is RecurrenceRule.Weekly -> RepeatKind.WEEKLY
                         is RecurrenceRule.EveryNDays -> RepeatKind.EVERY_N_DAYS
@@ -134,6 +162,7 @@ data class ActivityForm(
                         .toInt(),
                 reminderMinutes = activity.reminders.mapTo(mutableSetOf()) { it.beforeStart.toMinutes().toInt() },
                 color = activity.color,
+                projectId = activity.projectId,
             )
         }
     }

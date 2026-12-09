@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
@@ -32,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import dev.exedrak.cadence.R
 import dev.exedrak.cadence.core.domain.agenda.AgendaEntry
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.Project
 import dev.exedrak.cadence.ui.color.BlockColors
 import dev.exedrak.cadence.ui.color.blockColors
 import dev.exedrak.cadence.ui.format.currentLocale
@@ -58,6 +61,7 @@ internal fun MonthGrid(
     today: LocalDate,
     onOpenDay: (LocalDate) -> Unit,
     modifier: Modifier = Modifier,
+    projects: List<Project> = emptyList(),
     contentPadding: PaddingValues = PaddingValues(),
 ) {
     val locale = currentLocale()
@@ -83,9 +87,12 @@ internal fun MonthGrid(
                     .fillMaxWidth()
                     .drawBehind { drawLine(gridColor, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) },
             ) {
-                week.forEach { day ->
+                week.forEachIndexed { index, day ->
                     MonthCell(
                         day = day,
+                        // The same order every day, so a project's bar stays on one line across the week.
+                        projects = projects.filter { it.isActiveOn(day.date) },
+                        firstInRow = index == 0,
                         inMonth = YearMonth.from(day.date) == month,
                         isToday = day.date == today,
                         onOpen = { onOpenDay(day.date) },
@@ -100,18 +107,16 @@ internal fun MonthGrid(
 @Composable
 private fun MonthCell(
     day: AgendaDay,
+    projects: List<Project>,
+    firstInRow: Boolean,
     inMonth: Boolean,
     isToday: Boolean,
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val fullDate = rememberSkeletonFormatter("EEEEMMMMd").format(day.date)
-    val description =
-        if (day.entries.isEmpty()) {
-            fullDate
-        } else {
-            "$fullDate: " + day.entries.joinToString(", ") { it.activity.title }
-        }
+    val titles = projects.map { it.name } + day.entries.map { it.activity.title }
+    val description = if (titles.isEmpty()) fullDate else "$fullDate: " + titles.joinToString(", ")
     val openLabel = stringResource(R.string.a11y_open_day)
 
     Column(
@@ -139,11 +144,22 @@ private fun MonthCell(
                         .toDp()
                 }
             val fits = ((maxHeight + CHIP_GAP) / (chipHeight + CHIP_GAP)).toInt().coerceAtLeast(0)
-            // When some don't fit, the last row says how many more there are.
-            val shown = if (day.entries.size > fits) (fits - 1).coerceAtLeast(0) else day.entries.size
+            // Project bars come first, then blocks. When some don't fit, the last row says how many more there are.
+            val total = projects.size + day.entries.size
+            val shown = if (total > fits) (fits - 1).coerceAtLeast(0) else total
             Column(verticalArrangement = Arrangement.spacedBy(CHIP_GAP)) {
-                day.entries.take(shown).forEach { MonthChip(it, Modifier.height(chipHeight)) }
-                val hidden = day.entries.size - shown
+                projects.take(shown).forEach { project ->
+                    MonthProjectBar(
+                        project = project,
+                        date = day.date,
+                        showName = firstInRow || day.date == project.startDate,
+                        modifier = Modifier.height(chipHeight),
+                    )
+                }
+                day.entries.take((shown - projects.size).coerceAtLeast(0)).forEach {
+                    MonthChip(it, Modifier.height(chipHeight))
+                }
+                val hidden = total - shown
                 if (hidden > 0 && fits > 0) {
                     Text(
                         pluralStringResource(R.plurals.month_more, hidden, hidden),
@@ -156,6 +172,41 @@ private fun MonthCell(
             }
         }
     }
+}
+
+/** One day's piece of a project's bar: rounded where the project starts or ends, named at the start of a row. */
+@Composable
+private fun MonthProjectBar(
+    project: Project,
+    date: LocalDate,
+    showName: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val colors = project.color.blockColors()
+    val starts = date == project.startDate
+    val ends = date == project.endDate
+    val shape =
+        RoundedCornerShape(
+            topStart = if (starts) CHIP_RADIUS else 0.dp,
+            bottomStart = if (starts) CHIP_RADIUS else 0.dp,
+            topEnd = if (ends) CHIP_RADIUS else 0.dp,
+            bottomEnd = if (ends) CHIP_RADIUS else 0.dp,
+        )
+    Text(
+        text = if (showName) project.name else "",
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Medium,
+        color = colors.content,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(colors.container)
+                .padding(horizontal = 3.dp),
+    )
 }
 
 @Composable
@@ -207,7 +258,7 @@ private fun MonthChip(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(colors.container, RoundedCornerShape(3.dp))
+                .background(colors.container, RoundedCornerShape(CHIP_RADIUS))
                 .padding(horizontal = 3.dp),
     )
 }
@@ -216,3 +267,5 @@ private const val DAYS_IN_WEEK = 7
 private const val OUTSIDE_MONTH_ALPHA = 0.45f
 private val CHIP_GAP = 2.dp
 private val DAY_NUMBER_SIZE = 22.dp
+
+private val CHIP_RADIUS = 3.dp

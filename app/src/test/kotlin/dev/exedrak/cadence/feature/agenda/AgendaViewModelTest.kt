@@ -2,14 +2,17 @@ package dev.exedrak.cadence.feature.agenda
 
 import com.google.common.truth.Truth.assertThat
 import dev.exedrak.cadence.core.domain.agenda.ObserveAgenda
+import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.OccurrenceKey
 import dev.exedrak.cadence.core.domain.model.OccurrenceStatus
+import dev.exedrak.cadence.core.domain.model.ProjectDraft
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
 import dev.exedrak.cadence.core.domain.testing.FakeActivityRepository
 import dev.exedrak.cadence.core.domain.testing.FakeOccurrenceStatusRepository
+import dev.exedrak.cadence.core.domain.testing.FakeProjectRepository
 import dev.exedrak.cadence.testing.MainDispatcherRule
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.plus
@@ -38,6 +41,7 @@ class AgendaViewModelTest {
     private val clock = Clock.fixed(Instant.parse("2026-12-09T15:00:00Z"), ZoneId.of("America/Bogota"))
     private val mondayFirst = WeekFields.of(DayOfWeek.MONDAY, 1)
     private val activities = FakeActivityRepository()
+    private val projects = FakeProjectRepository()
     private val statuses = FakeOccurrenceStatusRepository()
 
     @Test
@@ -167,6 +171,19 @@ class AgendaViewModelTest {
             assertThat(viewModel.uiState.value.message).isNull()
         }
 
+    @Test
+    fun `the agenda lists the projects that overlap the period`() =
+        runTest {
+            projects.create(ProjectDraft("Launch", ActivityColor.RED, wednesday.minusDays(3), wednesday))
+            projects.create(ProjectDraft("Later", ActivityColor.BLUE, wednesday.plusDays(1), wednesday.plusDays(4)))
+            val viewModel = observed(agendaViewModel())
+
+            assertThat(
+                viewModel.uiState.value.projects
+                    .map { it.name },
+            ).containsExactly("Launch")
+        }
+
     private suspend fun createActivity(
         title: String,
         rule: RecurrenceRule,
@@ -178,7 +195,8 @@ class AgendaViewModelTest {
         ),
     )
 
-    private fun agendaViewModel() = AgendaViewModel(ObserveAgenda(activities, statuses), statuses, clock, mondayFirst)
+    private fun agendaViewModel() =
+        AgendaViewModel(ObserveAgenda(activities, statuses, projects), statuses, clock, mondayFirst)
 
     /** `uiState` only runs while collected (WhileSubscribed), as on screen; the collector stops with the test. */
     private fun TestScope.observed(viewModel: AgendaViewModel): AgendaViewModel =

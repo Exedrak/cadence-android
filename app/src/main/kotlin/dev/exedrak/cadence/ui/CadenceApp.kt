@@ -29,11 +29,18 @@ import dev.exedrak.cadence.core.designsystem.icon.CadenceIcons
 import dev.exedrak.cadence.feature.activities.ActivitiesRoute
 import dev.exedrak.cadence.feature.agenda.AgendaRoute
 import dev.exedrak.cadence.feature.editor.ActivityEditorRoute
+import dev.exedrak.cadence.feature.projects.ProjectDetailRoute
+import dev.exedrak.cadence.feature.projects.ProjectEditorResult
+import dev.exedrak.cadence.feature.projects.ProjectEditorRoute
+import dev.exedrak.cadence.feature.projects.ProjectsRoute
 import dev.exedrak.cadence.feature.settings.SettingsRoute
 import dev.exedrak.cadence.feature.update.UpdateHost
 import dev.exedrak.cadence.navigation.ActivitiesDestination
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
 import dev.exedrak.cadence.navigation.AgendaDestination
+import dev.exedrak.cadence.navigation.ProjectDetailDestination
+import dev.exedrak.cadence.navigation.ProjectEditorDestination
+import dev.exedrak.cadence.navigation.ProjectsDestination
 import dev.exedrak.cadence.navigation.SettingsDestination
 import kotlin.reflect.KClass
 
@@ -45,6 +52,7 @@ private enum class TopLevelDestination(
     @param:StringRes val label: Int,
 ) {
     AGENDA(AgendaDestination, AgendaDestination::class, CadenceIcons.Today, R.string.nav_agenda),
+    PROJECTS(ProjectsDestination, ProjectsDestination::class, CadenceIcons.Folder, R.string.nav_projects),
     ACTIVITIES(ActivitiesDestination, ActivitiesDestination::class, CadenceIcons.List, R.string.nav_activities),
 }
 
@@ -84,6 +92,27 @@ fun CadenceApp(modifier: Modifier = Modifier) {
                 AgendaRoute(
                     onCreateActivity = dropUnlessResumed { navController.navigate(ActivityEditorDestination()) },
                     onEditActivity = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+                    onOpenProject = { id -> navController.navigate(ProjectDetailDestination(id.value)) },
+                )
+            }
+            composable<ProjectsDestination> {
+                ProjectsRoute(
+                    onCreateProject = dropUnlessResumed { navController.navigate(ProjectEditorDestination()) },
+                    onOpenProject = { id -> navController.navigate(ProjectDetailDestination(id.value)) },
+                )
+            }
+            composable<ProjectDetailDestination> {
+                ProjectDetailRoute(
+                    onBack = dropUnlessResumed { navController.popBackStack() },
+                    onEditProject = { id -> navController.navigate(ProjectEditorDestination(id.value)) },
+                    onAddTask = { id -> navController.navigate(ActivityEditorDestination(projectId = id.value)) },
+                    onEditTask = { id -> navController.navigate(ActivityEditorDestination(activityId = id.value)) },
+                )
+            }
+            composable<ProjectEditorDestination> {
+                ProjectEditorRoute(
+                    onFinish = { result -> navController.afterProjectEdit(result) },
+                    onClose = dropUnlessResumed { navController.popBackStack() },
                 )
             }
             composable<ActivitiesDestination> {
@@ -104,6 +133,25 @@ fun CadenceApp(modifier: Modifier = Modifier) {
     }
     // Over every screen: the daily update check, and the dialog while an update downloads or installs.
     UpdateHost()
+}
+
+/** A new project opens right away; a deleted one takes its detail screen with it. */
+private fun NavHostController.afterProjectEdit(result: ProjectEditorResult) {
+    when (result) {
+        is ProjectEditorResult.Created -> {
+            navigate(ProjectDetailDestination(result.id.value)) {
+                popUpTo<ProjectEditorDestination> { inclusive = true }
+            }
+        }
+
+        ProjectEditorResult.Deleted -> {
+            if (!popBackStack<ProjectDetailDestination>(inclusive = true)) popBackStack()
+        }
+
+        ProjectEditorResult.Saved, ProjectEditorResult.Missing -> {
+            popBackStack()
+        }
+    }
 }
 
 /** Switches tabs keeping one copy of each tab on the back stack and restoring its state. */

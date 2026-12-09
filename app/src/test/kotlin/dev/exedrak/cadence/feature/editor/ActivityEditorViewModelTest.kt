@@ -5,10 +5,13 @@ import com.google.common.truth.Truth.assertThat
 import dev.exedrak.cadence.core.domain.model.ActivityColor
 import dev.exedrak.cadence.core.domain.model.ActivityDraft
 import dev.exedrak.cadence.core.domain.model.ActivityId
+import dev.exedrak.cadence.core.domain.model.ProjectDraft
+import dev.exedrak.cadence.core.domain.model.ProjectId
 import dev.exedrak.cadence.core.domain.model.RecurrenceRule
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
 import dev.exedrak.cadence.core.domain.testing.FakeActivityRepository
+import dev.exedrak.cadence.core.domain.testing.FakeProjectRepository
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
 import dev.exedrak.cadence.testing.MainDispatcherRule
 import kotlinx.coroutines.test.runTest
@@ -29,6 +32,7 @@ class ActivityEditorViewModelTest {
     private val today = LocalDate.of(2026, 12, 7)
     private val clock = Clock.fixed(Instant.parse("2026-12-07T15:00:00Z"), ZoneId.of("America/Bogota"))
     private val repository = FakeActivityRepository()
+    private val projects = FakeProjectRepository(activities = repository)
 
     @Test
     fun `a new activity starts from a blank form dated today`() {
@@ -147,12 +151,81 @@ class ActivityEditorViewModelTest {
             assertThat(viewModel.uiState.value.isFinished).isTrue()
         }
 
-    private fun newEditor() = ActivityEditorViewModel(SavedStateHandle(), repository, clock)
+    @Test
+    fun `a new task happens once, in its project's color, on today when the project is running`() =
+        runTest {
+            val launch =
+                projects.create(
+                    ProjectDraft("Launch", ActivityColor.RED, today.minusDays(2), today.plusDays(5)),
+                )
+            val viewModel = newTaskEditor(launch.id)
+
+            val form = viewModel.uiState.value.form
+            assertThat(viewModel.uiState.value.projectName).isEqualTo("Launch")
+            assertThat(form.isTask).isTrue()
+            assertThat(form.repeat).isEqualTo(RepeatKind.ONCE)
+            assertThat(form.color).isEqualTo(ActivityColor.RED)
+            assertThat(form.startDate).isEqualTo(today)
+
+            viewModel.onEvent(EditorEvent.TitleChanged("Write the post"))
+            viewModel.onEvent(EditorEvent.Save)
+
+            val saved = repository.stored.single()
+            assertThat(saved.projectId).isEqualTo(launch.id)
+            assertThat(saved.schedule).isEqualTo(Schedule(RecurrenceRule.Once, today))
+        }
+
+    @Test
+    fun `a task of a project that has not started yet defaults to its first day`() =
+        runTest {
+            val later =
+                projects.create(
+                    ProjectDraft("Move", ActivityColor.BLUE, today.plusDays(10), today.plusDays(20)),
+                )
+
+            assertThat(
+                newTaskEditor(later.id)
+                    .uiState.value.form.startDate,
+            ).isEqualTo(today.plusDays(10))
+        }
+
+    @Test
+    fun `an existing task opens with its project's name and current color`() =
+        runTest {
+            val launch = projects.create(ProjectDraft("Launch", ActivityColor.RED, today, today.plusDays(5)))
+            val task =
+                repository.create(
+                    ActivityDraft(
+                        title = "Write the post",
+                        schedule = Schedule(RecurrenceRule.Once, today.plusDays(1)),
+                        timeBox = TimeBox(LocalTime.of(10, 0), Duration.ofMinutes(60)),
+                        color = ActivityColor.GREEN,
+                        projectId = launch.id,
+                    ),
+                )
+
+            val state = editorFor(task.id).uiState.value
+
+            assertThat(state.projectName).isEqualTo("Launch")
+            assertThat(state.form.color).isEqualTo(ActivityColor.RED)
+            assertThat(state.form.repeat).isEqualTo(RepeatKind.ONCE)
+        }
+
+    private fun newEditor() = ActivityEditorViewModel(SavedStateHandle(), repository, projects, clock)
+
+    private fun newTaskEditor(projectId: ProjectId) =
+        ActivityEditorViewModel(
+            SavedStateHandle(mapOf(ActivityEditorDestination.ARG_PROJECT_ID to projectId.value)),
+            repository,
+            projects,
+            clock,
+        )
 
     private fun editorFor(id: ActivityId) =
         ActivityEditorViewModel(
             SavedStateHandle(mapOf(ActivityEditorDestination.ARG_ACTIVITY_ID to id.value)),
             repository,
+            projects,
             clock,
         )
 
