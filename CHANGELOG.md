@@ -12,6 +12,7 @@ All notable changes to this project are documented here. The format follows
 - A project shows as a bar across its days in the day, week and month views. Tap it to open the project.
 - A Stats tab: how much you got done in the last 30 days, a chart of each of the last eight weeks, and each
   activity's current and best streak. Skipping a block on purpose never breaks a streak.
+- A home-screen widget with the blocks still ahead of you today, in their colors. Tap it to open Cadence.
 
 ## [0.4.0] - 2026-12-08
 

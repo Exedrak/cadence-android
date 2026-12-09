@@ -217,4 +217,11 @@
         <item quantity="one">Streak of %d</item>
         <item quantity="other">Streak of %d</item>
     </plurals>
+
+    <!-- Widget -->
+    <string name="widget_label">Today</string>
+    <string name="widget_title">Up next today</string>
+    <string name="widget_empty">Nothing else planned today</string>
+    <string name="widget_description">Your next blocks today</string>
+    <string name="widget_time_range">%1$s – %2$s</string>
 </resources>
