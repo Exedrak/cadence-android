@@ -35,6 +35,7 @@ It works without an account, a backend or a network connection. Your data stays 
 |---|---|
 | **Recurring by default** | An activity happens daily, on chosen weekdays, or every *N* days. You never re-enter it. |
 | **Projects for bigger work** | A project spans several days and breaks into one-off tasks with a date and time. It shows as a bar across its days, and its tasks fill in a progress bar. |
+| **Progress you can see** | Streaks and a weekly chart show how consistent you have been, without punishing the days you planned off. |
 | **Timeboxes, not to-do lists** | Each activity owns a concrete time block, so your day is a schedule rather than a backlog. |
 | **Alerts you can trust** | Notifications fire on time, survive reboots, time-zone and clock changes, and degrade gracefully when the system restricts exact alarms. |
 | **Calm, minimal UI** | Material 3 and a few taps to create or adjust anything. No features the MVP does not need. |
@@ -46,9 +47,9 @@ It works without an account, a backend or a network connection. Your data stays 
 |---|---|---|---|
 | <img src="docs/screenshots/agenda_day.png" width="200" alt="Day timeline with colored blocks side by side, a project bar and a line at the current time"> | <img src="docs/screenshots/agenda_day_dark.png" width="200" alt="Day timeline in the dark theme"> | <img src="docs/screenshots/agenda_week.png" width="200" alt="Week timeline in seven columns in the dark theme, with a project bar across the days and overlapping blocks stacked"> | <img src="docs/screenshots/agenda_month.png" width="200" alt="Month grid with project bars and each day's activities as colored labels"> |
 
-| Projects | Project (dark) | Activity editor | Activities (dark) | Settings |
-|---|---|---|---|---|
-| <img src="docs/screenshots/projects.png" width="200" alt="Two projects with their dates and progress bars"> | <img src="docs/screenshots/project_detail.png" width="200" alt="A project's tasks with check boxes, dates and times, in the dark theme"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
+| Projects | Project (dark) | Stats | Activity editor | Activities (dark) | Settings |
+|---|---|---|---|---|---|
+| <img src="docs/screenshots/projects.png" width="200" alt="Two projects with their dates and progress bars"> | <img src="docs/screenshots/project_detail.png" width="200" alt="A project's tasks with check boxes, dates and times, in the dark theme"> | <img src="docs/screenshots/stats.png" width="200" alt="Stats: 86 % done over the last 30 days, a weekly bar chart and each activity's streak"> | <img src="docs/screenshots/editor.png" width="200" alt="Editing a weekday activity: color picker, weekdays and duration"> | <img src="docs/screenshots/activities.png" width="200" alt="List of activities in the dark theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Settings with the update check and an available version"> |
 
 The screenshots are rendered on the JVM with [Roborazzi](https://github.com/takahirom/roborazzi), from the same
 composables the app uses. Refresh them with `.\gradlew.bat :app:recordRoborazziDebug`.
@@ -160,9 +161,14 @@ flowchart TD
    conflicts, reminders and done/skipped statuses all work for tasks unchanged. A task always takes its project's
    color, applied when the agenda is built, so recoloring a project needs no update of its tasks. Skipped tasks
    leave the progress count, so dropping a step never makes a project look stuck.
-11. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
+11. **Streaks forgive what was planned away.** A streak counts consecutive *done* occurrences of an activity's own
+   schedule, so a weekly activity is not punished for the days it does not happen. A skipped occurrence neither
+   breaks nor extends it, and today's still-pending block breaks nothing. Completion counts only what was due:
+   skipped occurrences and today's pending ones are left out. Stats are computed from the status table on the fly,
+   like the agenda, and project tasks are left to their project's progress.
+12. **Plain module build scripts for now.** With only a few modules, explicit `build.gradle.kts` files are clearer than
    convention plugins. Shared logic will move to `build-logic/` once duplication appears.
-12. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
+13. **ktlint + Android Lint instead of detekt (for now).** detekt's stable line (1.23.x) does not support Kotlin 2.4 yet. It will
    be added once detekt 2.0 is stable rather than pinning an alpha.
 
 ## Permissions & privacy
@@ -310,7 +316,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **In-app updates** | Check GitHub Releases once a day, download, verify and install from inside the app; settings screen → **v0.3.0** | ✅ Done |
 | **M8 — Week & month** | Week timeline in seven columns, month grid that opens a day → **v0.4.0** | ✅ Done |
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | ✅ Done |
-| **M10 — Streaks & stats** | Current and best streak per activity, completion rate over recent weeks | Planned |
+| **M10 — Streaks & stats** | Current and best streak per activity, completion rate over recent weeks | ✅ Done |
 | **M11 — Widget** | Home-screen widget with today's next blocks | Planned |
 | **M12 — Export & import** | Back up everything to a local JSON file and restore it | Planned |
 
