@@ -11,7 +11,7 @@ is about to start.
 
 It works without an account, a backend or a network connection. Your data stays on your device.
 
-> **Status:** **v0.4.0**. You can plan recurring activities in colors, follow your day or week on a 24-hour timeline, see the whole month at a glance, get reminders that survive reboots, clock changes and denied exact alarms, and update the app from inside it. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
+> **Status:** **v0.5.0**. You can plan recurring activities in colors, follow your day or week on a 24-hour timeline, see the whole month at a glance, break bigger work into projects with dated tasks and progress, keep streaks and see stats, glance at today from a home-screen widget, back everything up to a file, get reminders that survive reboots, clock changes and denied exact alarms, and update the app from inside it. See the [changelog](CHANGELOG.md) and the [roadmap](#roadmap).
 
 ---
 
@@ -327,7 +327,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 | **M9 — Projects** | Projects with dated subtasks, an all-day bar across their dates, progress | ✅ Done |
 | **M10 — Streaks & stats** | Current and best streak per activity, completion rate over recent weeks | ✅ Done |
 | **M11 — Widget** | Home-screen widget with today's next blocks | ✅ Done |
-| **M12 — Export & import** | Back up everything to a local JSON file and restore it | ✅ Done |
+| **M12 — Export & import** | Back up everything to a local JSON file and restore it → **v0.5.0** | ✅ Done |
 
 ## License
 
