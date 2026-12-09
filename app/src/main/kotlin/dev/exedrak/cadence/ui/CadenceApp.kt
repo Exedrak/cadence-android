@@ -34,6 +34,7 @@ import dev.exedrak.cadence.feature.projects.ProjectEditorResult
 import dev.exedrak.cadence.feature.projects.ProjectEditorRoute
 import dev.exedrak.cadence.feature.projects.ProjectsRoute
 import dev.exedrak.cadence.feature.settings.SettingsRoute
+import dev.exedrak.cadence.feature.stats.StatsRoute
 import dev.exedrak.cadence.feature.update.UpdateHost
 import dev.exedrak.cadence.navigation.ActivitiesDestination
 import dev.exedrak.cadence.navigation.ActivityEditorDestination
@@ -42,6 +43,7 @@ import dev.exedrak.cadence.navigation.ProjectDetailDestination
 import dev.exedrak.cadence.navigation.ProjectEditorDestination
 import dev.exedrak.cadence.navigation.ProjectsDestination
 import dev.exedrak.cadence.navigation.SettingsDestination
+import dev.exedrak.cadence.navigation.StatsDestination
 import kotlin.reflect.KClass
 
 /** Destinations reachable from the bottom navigation bar. */
@@ -54,6 +56,7 @@ private enum class TopLevelDestination(
     AGENDA(AgendaDestination, AgendaDestination::class, CadenceIcons.Today, R.string.nav_agenda),
     PROJECTS(ProjectsDestination, ProjectsDestination::class, CadenceIcons.Folder, R.string.nav_projects),
     ACTIVITIES(ActivitiesDestination, ActivitiesDestination::class, CadenceIcons.List, R.string.nav_activities),
+    STATS(StatsDestination, StatsDestination::class, CadenceIcons.BarChart, R.string.nav_stats),
 }
 
 /** App shell: bottom navigation between top-level screens, full-screen editor on top. */
@@ -122,6 +125,7 @@ fun CadenceApp(modifier: Modifier = Modifier) {
                     onOpenSettings = dropUnlessResumed { navController.navigate(SettingsDestination) },
                 )
             }
+            composable<StatsDestination> { StatsRoute() }
             composable<SettingsDestination> {
                 SettingsRoute(onBack = dropUnlessResumed { navController.popBackStack() })
             }

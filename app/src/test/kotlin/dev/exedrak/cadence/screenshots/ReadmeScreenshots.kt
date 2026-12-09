@@ -18,6 +18,7 @@ import dev.exedrak.cadence.core.domain.model.ReminderOffset
 import dev.exedrak.cadence.core.domain.model.Schedule
 import dev.exedrak.cadence.core.domain.model.TimeBox
 import dev.exedrak.cadence.core.domain.project.projectOverviews
+import dev.exedrak.cadence.core.domain.stats.statsOverview
 import dev.exedrak.cadence.core.domain.update.AppVersion
 import dev.exedrak.cadence.core.domain.update.AvailableUpdate
 import dev.exedrak.cadence.feature.activities.ActivitiesScreen
@@ -35,6 +36,8 @@ import dev.exedrak.cadence.feature.projects.ProjectDetailUiState
 import dev.exedrak.cadence.feature.projects.ProjectsScreen
 import dev.exedrak.cadence.feature.projects.ProjectsUiState
 import dev.exedrak.cadence.feature.settings.SettingsScreen
+import dev.exedrak.cadence.feature.stats.StatsScreen
+import dev.exedrak.cadence.feature.stats.StatsUiState
 import dev.exedrak.cadence.feature.update.UpdateUiState
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -104,6 +107,12 @@ class ReadmeScreenshots {
     fun projectDetail() =
         capture("project_detail", darkTheme = true) {
             ProjectDetailScreen(ProjectDetailUiState.Loaded(overviews.first()), {}, {}, {}, {}, {})
+        }
+
+    @Test
+    fun stats() =
+        capture("stats", darkTheme = false) {
+            StatsScreen(StatsUiState.Loaded(statsOverview(activities, history, today, WeekFields.of(Locale.US))))
         }
 
     @Test
@@ -289,6 +298,22 @@ class ReadmeScreenshots {
             )
         val doneTasks = mapOf(OccurrenceKey(ActivityId(20), today.minusDays(1)) to OccurrenceStatus.DONE)
         val projects = listOf(launch, move)
+
+        /** Eight weeks of history: most blocks done, a few missed or skipped, so streaks and weeks differ. */
+        val history: Map<OccurrenceKey, OccurrenceStatus> =
+            buildMap {
+                activities.forEach { activity ->
+                    activity.schedule.datesBetween(today.minusDays(56), today.minusDays(1)).forEach { date ->
+                        val seed = (date.toEpochDay() * 7 + activity.id.value * 3) % 10
+                        val missEvery = if (activity == reading) 4 else 9
+                        when {
+                            seed < 1 -> put(OccurrenceKey(activity.id, date), OccurrenceStatus.SKIPPED)
+                            seed % missEvery == 0L && date.isBefore(today.minusDays(activity.id.value + 1)) -> Unit
+                            else -> put(OccurrenceKey(activity.id, date), OccurrenceStatus.DONE)
+                        }
+                    }
+                }
+            }
         val overviews = projectOverviews(projects, tasks, doneTasks)
     }
 }

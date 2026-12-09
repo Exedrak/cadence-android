@@ -12,6 +12,8 @@ object CadenceIcons {
 
     @DrawableRes val ArrowBack: Int = R.drawable.ic_arrow_back
 
+    @DrawableRes val BarChart: Int = R.drawable.ic_bar_chart
+
     @DrawableRes val Check: Int = R.drawable.ic_check
 
     @DrawableRes val ChevronLeft: Int = R.drawable.ic_chevron_left

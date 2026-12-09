@@ -10,6 +10,10 @@ data object AgendaDestination
 @Serializable
 data object ActivitiesDestination
 
+/** Streaks and completion of recurring activities. */
+@Serializable
+data object StatsDestination
+
 /** App settings, opened from the activities list. */
 @Serializable
 data object SettingsDestination
