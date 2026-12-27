@@ -78,18 +78,26 @@ fun reminderText(minutesBefore: Int): String =
 @Composable
 fun intervalText(days: Int): String = pluralStringResource(R.plurals.every_n_days, days, days)
 
-/** One-line description such as "Mon, Wed, Fri · 07:00 – 07:45". */
+/** One-line description such as "Mon, Wed, Fri until Dec 31 · 07:00 – 07:45", or the date for a single day. */
 @Composable
 fun scheduleSummary(activity: Activity): String {
     val locale = currentLocale()
     val weekdays = rememberOrderedWeekdays()
     val dateFormatter = rememberDateFormatter()
-    val rule =
-        when (val r = activity.schedule.rule) {
-            RecurrenceRule.Once -> dateFormatter.format(activity.schedule.startDate)
+    val schedule = activity.schedule
+    val endDate = schedule.endDate
+    val repeat =
+        when (val r = schedule.rule) {
+            RecurrenceRule.Once -> null
             RecurrenceRule.Daily -> stringResource(R.string.summary_daily)
             is RecurrenceRule.Weekly -> weekdays.filter { it in r.days }.joinToString { it.shortName(locale) }
             is RecurrenceRule.EveryNDays -> intervalText(r.interval)
+        }
+    val rule =
+        when {
+            repeat == null || endDate == schedule.startDate -> dateFormatter.format(schedule.startDate)
+            endDate != null -> stringResource(R.string.summary_until, repeat, dateFormatter.format(endDate))
+            else -> repeat
         }
     return stringResource(R.string.summary_separator, rule, timeRangeText(activity.timeBox.start, activity))
 }

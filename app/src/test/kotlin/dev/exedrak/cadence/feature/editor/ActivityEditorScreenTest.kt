@@ -48,13 +48,24 @@ class ActivityEditorScreenTest {
 
     @Test
     fun `weekly repetition shows a chip per weekday`() {
-        show(blankState.copy(form = blankState.form.withRepeat(RepeatKind.WEEKLY)))
+        show(blankState.copy(form = blankState.form.copy(endDate = null).withRepeat(RepeatKind.WEEKLY)))
 
         composeRule.onNodeWithText("Mon").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Sun").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Wed").performScrollTo().performClick()
 
         assertThat(events).containsExactly(EditorEvent.WeekdayToggled(DayOfWeek.WEDNESDAY))
+    }
+
+    @Test
+    fun `a single-day activity has no repeat choice until its range grows`() {
+        show(blankState)
+
+        composeRule.onNodeWithText("Repeats").assertDoesNotExist()
+        composeRule.onNodeWithText("Only on this day", substring = true).performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Keep repeating with no end date").performScrollTo().performClick()
+
+        assertThat(events).containsExactly(EditorEvent.EndDateChanged(null))
     }
 
     @Test

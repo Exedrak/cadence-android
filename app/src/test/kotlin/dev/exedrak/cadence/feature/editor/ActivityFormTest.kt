@@ -37,6 +37,7 @@ class ActivityFormTest {
 
     @Test
     fun `each repeat kind maps to its recurrence rule`() {
+        val form = form.copy(endDate = null)
         assertThat(
             form
                 .withRepeat(RepeatKind.WEEKLY)
@@ -114,4 +115,24 @@ class ActivityFormTest {
     private fun ActivityForm.validDraft() = (validate() as FormValidation.Valid).draft
 
     private fun ActivityForm.errors() = (validate() as FormValidation.Invalid).errors
+
+    @Test
+    fun `a new activity happens only on its day`() {
+        val draft = form.withRepeat(RepeatKind.WEEKLY).validDraft()
+
+        assertThat(form.isSingleDay).isTrue()
+        assertThat(draft.schedule.startDate).isEqualTo(monday)
+        assertThat(draft.schedule.endDate).isEqualTo(monday)
+        // A narrowed range happens on its day, whatever repeat had been chosen.
+        assertThat(draft.schedule.rule).isEqualTo(RecurrenceRule.Daily)
+    }
+
+    @Test
+    fun `moving the start keeps the length of the range`() {
+        val week = form.copy(endDate = monday.plusDays(6)).withStartDate(monday.plusDays(10))
+
+        assertThat(week.startDate).isEqualTo(monday.plusDays(10))
+        assertThat(week.endDate).isEqualTo(monday.plusDays(16))
+        assertThat(form.copy(endDate = null).withStartDate(monday.plusDays(3)).endDate).isNull()
+    }
 }

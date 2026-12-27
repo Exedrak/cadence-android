@@ -121,7 +121,14 @@ class ReadmeScreenshots {
     @Test
     fun editor() =
         capture("editor", darkTheme = false) {
-            ActivityEditorScreen(EditorUiState(form = ActivityForm.from(planning), isNew = false), {}, {})
+            ActivityEditorScreen(
+                EditorUiState(
+                    form = ActivityForm.from(planning).copy(endDate = LocalDate.of(2026, 12, 31)),
+                    isNew = false,
+                ),
+                {},
+                {},
+            )
         }
 
     @Test
