@@ -68,9 +68,8 @@
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
 
     <string name="section_dates">Dates</string>
-    <string name="field_starts_on">Starts on</string>
-    <string name="field_has_end_date">Has an end date</string>
-    <string name="field_ends_on">Ends on</string>
+    <string name="field_starts_on">From</string>
+    <string name="field_ends_on">Until</string>
 
     <string name="section_reminders">Reminders</string>
     <string name="reminder_at_start">At start</string>
@@ -247,4 +246,9 @@
         <item quantity="one">%d project</item>
         <item quantity="other">%d projects</item>
     </plurals>
+
+    <!-- Activity dates -->
+    <string name="field_no_end_date">Keep repeating with no end date</string>
+    <string name="dates_single_day_hint">Only on this day. Move “Until” to a later date to repeat it.</string>
+    <string name="summary_until">%1$s until %2$s</string>
 </resources>

@@ -13,6 +13,7 @@ import java.time.DayOfWeek
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
+import java.time.temporal.ChronoUnit
 
 /** How the user wants an activity to repeat; maps 1:1 to a [RecurrenceRule]. Only project tasks use [ONCE]. */
 enum class RepeatKind { ONCE, DAILY, WEEKLY, EVERY_N_DAYS }
@@ -52,6 +53,13 @@ data class ActivityForm(
     val projectId: ProjectId? = null,
 ) {
     val isTask: Boolean get() = projectId != null
+
+    /** A recurring activity whose range is a single day: it happens that day only, so it has no repeat choice. */
+    val isSingleDay: Boolean get() = !isTask && endDate == startDate
+
+    /** Moving the start keeps the range's length, so the end never falls before it. */
+    fun withStartDate(date: LocalDate): ActivityForm =
+        copy(startDate = date, endDate = endDate?.let { date.plusDays(ChronoUnit.DAYS.between(startDate, it)) })
 
     fun withIntervalDays(days: Int): ActivityForm =
         copy(intervalDays = days.coerceIn(MIN_INTERVAL_DAYS, RecurrenceRule.EveryNDays.MAX_INTERVAL))
@@ -102,6 +110,14 @@ data class ActivityForm(
         )
 
     private fun toRule(): RecurrenceRule =
+        // A single day happens on that day, whatever repeat was chosen before the range was narrowed.
+        if (isSingleDay && repeat != RepeatKind.ONCE) {
+            RecurrenceRule.Daily
+        } else {
+            repeatRule()
+        }
+
+    private fun repeatRule(): RecurrenceRule =
         when (repeat) {
             RepeatKind.ONCE -> RecurrenceRule.Once
             RepeatKind.DAILY -> RecurrenceRule.Daily
@@ -121,11 +137,14 @@ data class ActivityForm(
         /** Reminder offsets offered in the editor, in minutes before the start. */
         val REMINDER_CHOICES: List<Int> = listOf(0, 5, 10, 15, 30, 60)
 
-        /** A blank form for a new activity starting [today], drawn in [color]. */
+        /**
+         * A blank form for a new activity on [today] only, drawn in [color]. It repeats only once the user widens its
+         * dates or turns off the end date, so nothing keeps appearing past the days the user chose.
+         */
         fun new(
             today: LocalDate,
             color: ActivityColor = ActivityColor.DEFAULT,
-        ): ActivityForm = ActivityForm(startDate = today, color = color)
+        ): ActivityForm = ActivityForm(startDate = today, endDate = today, color = color)
 
         /** A blank one-off task of [project], on [today] if the project is running, otherwise on its first day. */
         fun newTask(

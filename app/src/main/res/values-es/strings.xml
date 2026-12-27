@@ -67,9 +67,8 @@
     <string name="duration_hours_minutes">%1$d h %2$d min</string>
 
     <string name="section_dates">Fechas</string>
-    <string name="field_starts_on">Empieza el</string>
-    <string name="field_has_end_date">Tiene fecha de fin</string>
-    <string name="field_ends_on">Termina el</string>
+    <string name="field_starts_on">Desde</string>
+    <string name="field_ends_on">Hasta</string>
 
     <string name="section_reminders">Recordatorios</string>
     <string name="reminder_at_start">Al inicio</string>
@@ -250,4 +249,9 @@
         <item quantity="many">%d proyectos</item>
         <item quantity="other">%d proyectos</item>
     </plurals>
+
+    <!-- Activity dates -->
+    <string name="field_no_end_date">Repetir sin fecha de fin</string>
+    <string name="dates_single_day_hint">Solo este día. Mueve “Hasta” a una fecha posterior para repetirla.</string>
+    <string name="summary_until">%1$s hasta el %2$s</string>
 </resources>

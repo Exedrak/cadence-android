@@ -87,6 +87,7 @@ class ActivityEditorViewModelTest {
         val viewModel = newEditor()
 
         viewModel.onEvent(EditorEvent.TitleChanged("Workout"))
+        viewModel.onEvent(EditorEvent.EndDateChanged(null))
         viewModel.onEvent(EditorEvent.RepeatChanged(RepeatKind.EVERY_N_DAYS))
         viewModel.onEvent(EditorEvent.IntervalChanged(3))
         viewModel.onEvent(EditorEvent.Save)

@@ -165,7 +165,7 @@ class ActivityEditorViewModel
                 }
 
                 is EditorEvent.StartDateChanged -> {
-                    updateForm { copy(startDate = event.date) }
+                    updateForm { withStartDate(event.date) }
                 }
 
                 is EditorEvent.EndDateChanged -> {

@@ -5,6 +5,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- An activity now appears only on the dates you give it. The editor asks for the dates first, with "From" and
+  "Until" always visible, and a new activity is set to a single day. It only repeats (daily, on some weekdays or
+  every few days) within its dates, and keeps going forever only if you turn on "Keep repeating with no end date".
+  Its reminders follow the same days.
+- The activity list shows when an activity ends ("Every day until Dec 31") or its single date.
+
 ## [0.5.0] - 2026-12-08
 
 Installs over 0.4.0 and keeps your activities. If you have 0.3.0 or later, the app offers this update itself.

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -199,12 +200,12 @@ private fun EditorForm(
         TitleField(state.form.title, state.errors, onEvent)
         state.projectName?.let { ProjectLine(it) }
         // A task takes its project's color and happens once, so it has neither a color nor a repeat choice.
-        if (!state.form.isTask) {
-            ColorSection(state.form.color, onSelect = { onEvent(EditorEvent.ColorSelected(it)) })
-            RepeatSection(state.form, state.errors, onEvent)
-        }
-        TimeBlockSection(state.form, onEvent)
+        if (!state.form.isTask) ColorSection(state.form.color, onSelect = { onEvent(EditorEvent.ColorSelected(it)) })
+        // The dates come first: they say which days the activity can appear on at all.
         DatesSection(state.form, state.errors, onEvent)
+        // Repeating only means something across several days.
+        if (!state.form.isTask && !state.form.isSingleDay) RepeatSection(state.form, state.errors, onEvent)
+        TimeBlockSection(state.form, onEvent)
         RemindersSection(state.form, onEvent)
         if (!state.isNew) {
             DeleteButton(
@@ -395,6 +396,13 @@ private fun DatesSection(
         if (form.repeat != RepeatKind.ONCE) {
             EndDateFields(form, errors, onEditEnd = { editing = DateField.END }, onEvent = onEvent)
         }
+        if (form.isSingleDay) {
+            Text(
+                stringResource(R.string.dates_single_day_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 
     editing?.let { field ->
@@ -426,19 +434,6 @@ private fun EndDateFields(
 ) {
     val dateFormatter = rememberDateFormatter()
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(stringResource(R.string.field_has_end_date), style = MaterialTheme.typography.bodyLarge)
-            Switch(
-                checked = form.endDate != null,
-                onCheckedChange = { enabled ->
-                    onEvent(EditorEvent.EndDateChanged(if (enabled) form.startDate.plusMonths(1) else null))
-                },
-            )
-        }
         form.endDate?.let { endDate ->
             PickerRow(
                 label = stringResource(R.string.field_ends_on),
@@ -453,6 +448,29 @@ private fun EndDateFields(
                         null
                     },
             )
+        }
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(
+                        value = form.endDate == null,
+                        role = Role.Switch,
+                        // Turning the end back on starts from a single day, the narrowest choice.
+                        onValueChange = { noEnd ->
+                            onEvent(EditorEvent.EndDateChanged(if (noEnd) null else form.startDate))
+                        },
+                    ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                stringResource(R.string.field_no_end_date),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            // The whole row toggles; the switch only shows the state.
+            Switch(checked = form.endDate == null, onCheckedChange = null)
         }
     }
 }
